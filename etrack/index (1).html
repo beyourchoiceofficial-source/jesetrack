@@ -1,0 +1,2927 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>JES eTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getDatabase,ref,push,onValue,update,remove,set}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const firebaseConfig={
+  apiKey:"AIzaSyAkFTAwMP_vUrK3NcMsioJBA9kBkVba3fc",
+  authDomain:"jes-watch.firebaseapp.com",
+  databaseURL:"https://jes-watch-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId:"jes-watch",
+  storageBucket:"jes-watch.firebasestorage.app",
+  messagingSenderId:"476472152761",
+  appId:"1:476472152761:web:851f9694fffd0db3940168"
+};
+try{
+  const app=initializeApp(firebaseConfig);
+  const db=getDatabase(app);
+  window._db=db;window._ref=ref;window._push=push;
+  window._onValue=onValue;window._update=update;window._remove=remove;window._set=set;
+  window._fbOK=true;
+}catch(e){window._fbOK=false;}
+document.dispatchEvent(new Event('fbReady'));
+</script>
+<style>
+:root{
+  --bg:#f5f4f0;--surface:#fff;--s2:#f0efe9;--s3:#e8e7e0;
+  --border:#e2e1d8;--b2:#d4d3c8;
+  --text:#1a1916;--t2:#6b6a64;--t3:#a8a79f;
+  --acc:#2d6a4f;--acc-dim:rgba(45,106,79,.1);--acc-light:#52b788;
+  --red:#c1121f;--red-dim:rgba(193,18,31,.08);
+  --grn:#2d6a4f;--grn-dim:rgba(45,106,79,.08);
+  --warn:#e07b00;--warn-dim:rgba(224,123,0,.08);
+  --info:#1565c0;--info-dim:rgba(21,101,192,.08);
+  --sh:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);
+  --sh-md:0 4px 12px rgba(0,0,0,.08);
+  --r:12px;--rs:8px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;}
+#ld{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;z-index:9999;}
+.ld-logo{font-size:30px;font-weight:700;letter-spacing:-1px;}
+.ld-logo s{color:var(--acc);text-decoration:none;}
+.ld-bar{width:180px;height:3px;background:var(--border);border-radius:3px;overflow:hidden;}
+.ld-fill{height:100%;background:var(--acc);border-radius:3px;animation:ldf 1.5s ease-in-out infinite;}
+@keyframes ldf{0%{width:0}60%{width:85%}100%{width:100%}}
+.ld-sub{font-size:12px;color:var(--t3);}
+#ln{min-height:100vh;display:none;align-items:center;justify-content:center;background:var(--bg);padding:1rem;}
+.lbox{width:100%;max-width:380px;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:2.5rem;box-shadow:var(--sh-md);}
+.llogo{font-size:24px;font-weight:700;letter-spacing:-.5px;margin-bottom:.3rem;}
+.llogo s{color:var(--acc);text-decoration:none;}
+.lsub{font-size:13px;color:var(--t2);margin-bottom:1.5rem;}
+.ltog{display:flex;gap:6px;margin-bottom:1.5rem;background:var(--s2);border-radius:var(--rs);padding:4px;}
+.lbtn{flex:1;padding:6px;border-radius:6px;border:none;background:transparent;color:var(--t2);font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .15s;}
+.lbtn.on{background:var(--surface);color:var(--text);box-shadow:var(--sh);}
+.lbox label{font-size:12px;color:var(--t2);display:block;margin-bottom:5px;font-weight:600;}
+.lbox input{width:100%;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:10px 14px;color:var(--text);font-size:13px;outline:none;margin-bottom:1rem;font-family:'Plus Jakarta Sans',sans-serif;transition:all .2s;}
+.lbox input:focus{border-color:var(--acc);background:var(--surface);}
+.lbtnp{width:100%;background:var(--acc);color:#fff;border:none;border-radius:var(--rs);padding:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;transition:all .2s;}
+.lbtnp:hover{background:var(--acc-light);}
+.lhint{margin-top:1.5rem;padding:1rem;background:var(--s2);border-radius:var(--rs);font-size:12px;color:var(--t2);line-height:2;border:1px solid var(--border);}
+.lhint b{color:var(--text);font-weight:600;}
+.lerr{color:var(--red);font-size:12px;margin-top:.5rem;display:none;}
+#ap{display:none;min-height:100vh;}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:0 1.25rem;height:58px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;gap:10px;box-shadow:var(--sh);}
+.tbl{display:flex;align-items:center;gap:.75rem;flex:1;min-width:0;}
+.brand{font-size:17px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;}
+.brand s{color:var(--acc);text-decoration:none;}
+.sdot{width:7px;height:7px;border-radius:50%;background:var(--acc-light);display:inline-block;margin-left:5px;animation:pulse 2.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.ntabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;}
+.ntabs::-webkit-scrollbar{display:none;}
+.ntab{padding:6px 12px;border-radius:var(--rs);font-size:13px;color:var(--t2);cursor:pointer;border:none;background:transparent;font-family:'Plus Jakarta Sans',sans-serif;white-space:nowrap;font-weight:500;transition:all .15s;}
+.ntab:hover{background:var(--s2);color:var(--text);}
+.ntab.on{background:var(--acc-dim);color:var(--acc);font-weight:600;}
+.tbr{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+.ubadge{display:flex;align-items:center;gap:7px;padding:5px 11px;background:var(--s2);border-radius:20px;font-size:12px;white-space:nowrap;border:1px solid var(--border);font-weight:500;}
+.udot{width:7px;height:7px;border-radius:50%;background:var(--acc);}
+.udot.staff{background:var(--warn);}
+.rpill{font-size:10px;padding:2px 7px;border-radius:10px;font-weight:600;}
+.rpill.boss{background:var(--acc-dim);color:var(--acc);}
+.rpill.staff{background:var(--warn-dim);color:var(--warn);}
+.rpill.admin{background:var(--info-dim);color:var(--info);}
+.udot.admin{background:var(--info);}
+.logout{padding:6px 12px;background:transparent;border:1px solid var(--border);border-radius:var(--rs);color:var(--t2);font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .15s;}
+.logout:hover{border-color:var(--red);color:var(--red);}
+.tlng{display:flex;gap:3px;background:var(--s2);border-radius:var(--rs);padding:3px;border:1px solid var(--border);}
+.tlng button{padding:3px 9px;border-radius:5px;border:none;background:transparent;color:var(--t2);font-size:11px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .15s;}
+.tlng button.on{background:var(--surface);color:var(--text);box-shadow:var(--sh);}
+.mob-nav{display:none;position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--border);padding:.5rem .25rem calc(.5rem + env(safe-area-inset-bottom));z-index:99;box-shadow:0 -4px 12px rgba(0,0,0,.06);}
+.mob-nav-inner{display:flex;justify-content:space-around;}
+.mnb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;border-radius:var(--rs);border:none;background:transparent;color:var(--t3);font-size:9px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;min-width:44px;transition:all .15s;}
+.mnb i{font-size:22px;}
+.mnb.on{color:var(--acc);}
+.con{padding:1.25rem;max-width:1020px;margin:0 auto;padding-bottom:5.5rem;}
+.pg{display:none;}.pg.on{display:block;}
+.sh{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.25rem;flex-wrap:wrap;gap:10px;}
+.st{font-size:16px;font-weight:700;color:var(--text);letter-spacing:-.3px;}
+.ss{font-size:12px;color:var(--t2);margin-top:3px;}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-bottom:1.25rem;box-shadow:var(--sh);}
+.gr{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.gr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+.gr4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px;}
+.fld{display:flex;flex-direction:column;gap:5px;}
+.fld label{font-size:11px;color:var(--t2);font-weight:700;letter-spacing:.3px;text-transform:uppercase;}
+.fld input,.fld select,.fld textarea{background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;font-weight:500;transition:all .2s;}
+.fld input:focus,.fld select:focus,.fld textarea:focus{border-color:var(--acc);background:var(--surface);box-shadow:0 0 0 3px var(--acc-dim);}
+.fld select option{background:var(--surface);}
+.fe{display:flex;justify-content:flex-end;gap:8px;margin-top:1rem;flex-wrap:wrap;}
+.btn{padding:8px 16px;border-radius:var(--rs);font-size:13px;font-weight:600;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;border:1px solid var(--border);background:var(--s2);color:var(--text);transition:all .15s;}
+.btn:hover{background:var(--s3);}
+.bta{background:var(--acc);color:#fff;border-color:var(--acc);}
+.bta:hover{background:var(--acc-light);border-color:var(--acc-light);}
+.bts{padding:5px 10px;font-size:12px;}
+.btd{border-color:var(--red);color:var(--red);background:transparent;}
+.btd:hover{background:var(--red-dim);}
+.btw{border-color:var(--warn);color:var(--warn);background:transparent;}
+.btw:hover{background:var(--warn-dim);}
+.upl{border:2px dashed var(--b2);border-radius:var(--rs);padding:.75rem;text-align:center;cursor:pointer;background:var(--s2);position:relative;transition:all .2s;}
+.upl:hover{border-color:var(--acc);background:var(--acc-dim);}
+.upl input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;}
+.prevs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+.pthumb{position:relative;width:60px;height:60px;border-radius:var(--rs);overflow:hidden;border:1px solid var(--border);}
+.pthumb img{width:100%;height:100%;object-fit:cover;cursor:pointer;}
+.pthumb .prm{position:absolute;top:2px;right:2px;width:16px;height:16px;background:rgba(0,0,0,.6);border-radius:50%;border:none;cursor:pointer;color:#fff;font-size:9px;display:flex;align-items:center;justify-content:center;}
+.pname{font-size:10px;color:var(--t2);margin-top:3px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60px;}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:9px 12px;font-size:10px;color:var(--t3);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid var(--border);font-weight:700;background:var(--s2);}
+td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:var(--s2);}
+.bdg{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.b-done{background:var(--grn-dim);color:var(--grn);}
+.b-pend{background:var(--warn-dim);color:var(--warn);}
+.b-low{background:var(--red-dim);color:var(--red);}
+.b-ok{background:var(--grn-dim);color:var(--grn);}
+.b-boss{background:var(--acc-dim);color:var(--acc);}
+.b-staff{background:var(--warn-dim);color:var(--warn);}
+.b-info{background:var(--info-dim);color:var(--info);}
+.ssel{background:transparent;border:1px solid var(--b2);border-radius:20px;padding:4px 10px;font-size:11px;font-family:'Plus Jakarta Sans',sans-serif;cursor:pointer;outline:none;font-weight:600;}
+.ssel.done{border-color:var(--grn);color:var(--grn);}
+.ssel.pending{border-color:var(--warn);color:var(--warn);}
+.fb{display:flex;gap:6px;margin-bottom:1rem;flex-wrap:wrap;align-items:center;}
+.fib{padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface);color:var(--t2);font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;transition:all .15s;}
+.fib.on{background:var(--acc-dim);border-color:var(--acc);color:var(--acc);font-weight:600;}
+.fib.fp.on{background:var(--warn-dim);border-color:var(--warn);color:var(--warn);}
+.fib.fd.on{background:var(--grn-dim);border-color:var(--grn);color:var(--grn);}
+.fs{background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:6px 12px;color:var(--text);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:150px;font-weight:500;}
+.fs:focus{border-color:var(--acc);}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.25rem;}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1.1rem;box-shadow:var(--sh);}
+.slbl{font-size:10px;color:var(--t2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;font-weight:700;}
+.sval{font-size:20px;font-weight:700;letter-spacing:-1px;}
+.sval.g{color:var(--grn);}.sval.r{color:var(--red);}.sval.a{color:var(--acc);}.sval.w{color:var(--warn);}
+.rbox{background:var(--s2);border:1px solid var(--border);border-radius:var(--r);padding:1.25rem;margin-top:1rem;display:none;}
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:5px 0;font-size:13px;}
+.rrow .rl{color:var(--t2);font-weight:500;}
+.rrow .rv{font-weight:600;font-family:'JetBrains Mono',monospace;}
+.rdiv{border:none;border-top:1px solid var(--border);margin:8px 0;}
+.rbig{font-size:22px;font-weight:700;font-family:'JetBrains Mono',monospace;}
+.ch{font-family:'JetBrains Mono',monospace;color:var(--t3);font-size:12px;letter-spacing:3px;user-select:none;}
+.empty{text-align:center;padding:2.5rem;color:var(--t3);font-size:13px;}
+.toast{position:fixed;bottom:5rem;right:1rem;background:var(--text);color:var(--bg);border-radius:var(--rs);padding:10px 16px;font-size:13px;z-index:9998;opacity:0;transform:translateY(8px);transition:all .25s;pointer-events:none;font-weight:500;box-shadow:var(--sh-md);max-width:280px;}
+.toast.on{opacity:1;transform:translateY(0);}
+.toast.e{background:var(--red);}
+.toast.w{background:var(--warn);}
+.toast.s{background:var(--grn);}
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:9999;align-items:center;justify-content:center;}
+.lb.on{display:flex;}
+.lb img{max-width:90vw;max-height:85vh;border-radius:var(--r);object-fit:contain;}
+.lbc{position:absolute;top:1.25rem;right:1.25rem;background:rgba(255,255,255,.15);border:none;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;color:#fff;}
+.banner{background:var(--warn-dim);border:1px solid var(--warn);border-radius:var(--rs);padding:10px 14px;font-size:12px;color:var(--warn);margin-bottom:1rem;display:none;font-weight:500;}
+.sec-lbl{font-size:11px;font-weight:700;color:var(--t2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px;margin-top:1rem;}
+.sec-lbl:first-child{margin-top:0;}
+/* CRM */
+.cust-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem;margin-bottom:10px;box-shadow:var(--sh);cursor:pointer;transition:all .2s;}
+.cust-card:hover{border-color:var(--acc);box-shadow:var(--sh-md);}
+.cust-header{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--acc-dim);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--acc);flex-shrink:0;}
+.cust-stats{display:flex;gap:8px;flex-wrap:wrap;}
+.cstat{background:var(--s2);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;}
+/* PROFIT MONTH */
+.month-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:1.25rem;}
+.month-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:1rem;box-shadow:var(--sh);}
+.month-title{font-size:12px;font-weight:700;color:var(--t2);margin-bottom:10px;letter-spacing:.3px;}
+.month-profit{font-size:22px;font-weight:700;letter-spacing:-1px;}
+.month-profit.pos{color:var(--grn);}
+.month-profit.neg{color:var(--red);}
+.month-row{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid var(--border);}
+.month-row:last-child{border-bottom:none;}
+.month-row .mk{color:var(--t2);}
+.month-row .mv{font-weight:600;font-family:'JetBrains Mono',monospace;}
+/* AFTERSALES */
+.af-status{display:inline-block;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.af-open{background:var(--red-dim);color:var(--red);}
+.af-proc{background:var(--warn-dim);color:var(--warn);}
+.af-done{background:var(--grn-dim);color:var(--grn);}
+/* ORDER PRODUCT SELECT */
+.prod-select-wrap{background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:8px;}
+.prod-item{display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer;transition:all .15s;gap:8px;}
+.prod-item:hover{background:var(--acc-dim);}
+.prod-item.sel{background:var(--acc-dim);border:1px solid var(--acc);}
+.prod-qty-input{width:60px;padding:4px 8px;border:1px solid var(--border);border-radius:6px;font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--surface);color:var(--text);outline:none;}
+.note-bubble{background:var(--s2);border-radius:var(--rs);padding:8px 12px;font-size:13px;}
+.note-bubble.mine{background:var(--acc-dim);border:1px solid var(--acc);}
+.note-meta{font-size:10px;color:var(--t2);margin-top:4px;display:flex;justify-content:space-between;}
+.wa-btn{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:#25D366;color:#fff;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:'Plus Jakarta Sans',sans-serif;}
+.oimgs{display:flex;gap:4px;flex-wrap:wrap;}
+.othumb{width:40px;height:40px;border-radius:6px;object-fit:cover;border:1px solid var(--border);cursor:pointer;display:block;}
+.oname{font-size:10px;color:var(--t2);max-width:40px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;}
+.user-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.user-row:last-child{border-bottom:none;}
+.user-info{display:flex;align-items:center;gap:10px;}
+.export-bar{display:flex;gap:6px;flex-wrap:wrap;}
+.tab-pills{display:flex;gap:6px;margin-bottom:1rem;background:var(--s2);border-radius:var(--rs);padding:4px;border:1px solid var(--border);}
+.tp{flex:1;padding:7px;border-radius:6px;border:none;background:transparent;color:var(--t2);font-size:12px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;text-align:center;transition:all .15s;}
+.tp.on{background:var(--surface);color:var(--acc);box-shadow:var(--sh);}
+@media(max-width:700px){
+  .gr,.gr3,.gr4{grid-template-columns:1fr 1fr;}
+  .ntabs{display:none;}
+  .mob-nav{display:block;}
+  .ubadge{display:none;}
+  .tlng{display:none;}
+  .con{padding:1rem;padding-bottom:6rem;}
+  .tb{padding:0 1rem;}
+  .export-bar{width:100%;}
+}
+@media(max-width:400px){
+  .gr,.gr3,.gr4{grid-template-columns:1fr;}
+}
+</style>
+</head>
+<body>
+<div class="lb" id="lb" onclick="clb()"><button class="lbc" onclick="clb()">✕</button><img id="lbimg" src="" alt=""></div>
+<div id="ld"><div class="ld-logo">JES e<s>Track</s></div><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-sub">正在连接...</div></div>
+<div id="ln" style="display:none;flex-direction:column;">
+<div style="display:flex;align-items:center;justify-content:center;flex:1;">
+<div class="lbox">
+  <div class="llogo">JES e<s>Track</s> <span style="font-size:13px;background:var(--acc-dim);color:var(--acc);padding:2px 8px;border-radius:20px;font-weight:700;">Pro</span></div>
+  <div class="lsub" id="z-lsub">请登录以继续</div>
+  <div class="ltog"><button class="lbtn on" onclick="sl('zh',this)">中文</button><button class="lbtn" onclick="sl('en',this)">English</button></div>
+  <label id="z-uname">用户名</label><input type="text" id="lu" autocomplete="username"/>
+  <label id="z-pass">密码</label><input type="password" id="lp" onkeydown="if(event.key==='Enter')login()"/>
+  <div class="lerr" id="le"></div>
+  <button class="lbtnp" onclick="login()" id="z-lbtn">登录</button>
+  <div class="lhint" id="z-hint"></div>
+</div></div></div>
+<div id="ap">
+<div class="tb">
+  <div class="tbl">
+    <div class="brand">JES e<s>Track</s><span class="sdot"></span></div>
+    <div class="ntabs">
+      <button class="ntab on" onclick="sp('ord',this)" id="n-ord"></button>
+      <button class="ntab" onclick="sp('inv',this)" id="n-inv"></button>
+      <button class="ntab ba" onclick="sp('ads',this)" id="n-ads"></button>
+      <button class="ntab bo" onclick="sp('pur',this)" id="n-pur"></button>
+      <button class="ntab bo" onclick="sp('pft',this)" id="n-pft"></button>
+      <button class="ntab ba" onclick="sp('crm',this)" id="n-crm"></button>
+      <button class="ntab" onclick="sp('af',this)" id="n-af"></button>
+      <button class="ntab" onclick="sp('ov',this)" id="n-ov"></button>
+      <button class="ntab ba" onclick="sp('usr',this)" id="n-usr"></button>
+    </div>
+  </div>
+  <div class="tbr">
+    <div class="tlng"><button id="tl-zh" onclick="sl('zh',this,'t')" class="on">中</button><button id="tl-en" onclick="sl('en',this,'t')">EN</button></div>
+    <div class="ubadge"><div class="udot" id="udot"></div><span id="uname">—</span><span class="rpill" id="rpill">—</span></div>
+    <button class="logout" onclick="logout()" id="z-lo">退出</button>
+  </div>
+</div>
+<div class="mob-nav"><div class="mob-nav-inner">
+  <button class="mnb on" onclick="sp('ord',this)" data-pg="ord"><i class="ti ti-shopping-bag"></i><span id="mn-ord"></span></button>
+  <button class="mnb" onclick="sp('inv',this)" data-pg="inv"><i class="ti ti-box"></i><span id="mn-inv"></span></button>
+  <button class="mnb ba" onclick="sp('ads',this)" data-pg="ads"><i class="ti ti-speakerphone"></i><span id="mn-ads"></span></button>
+  <button class="mnb bo" onclick="sp('pur',this)" data-pg="pur"><i class="ti ti-truck-delivery"></i><span id="mn-pur"></span></button>
+  <button class="mnb bo" onclick="sp('pft',this)" data-pg="pft"><i class="ti ti-chart-bar"></i><span id="mn-pft"></span></button>
+  <button class="mnb ba" onclick="sp('crm',this)" data-pg="crm"><i class="ti ti-users"></i><span id="mn-crm"></span></button>
+  <button class="mnb" onclick="sp('af',this)" data-pg="af"><i class="ti ti-tool"></i><span id="mn-af"></span></button>
+  <button class="mnb" onclick="sp('ov',this)" data-pg="ov"><i class="ti ti-layout-dashboard"></i><span id="mn-ov"></span></button>
+</div></div>
+<div class="con">
+
+<!-- ORDERS -->
+<div class="pg on" id="pg-ord">
+  <div class="sh"><div><div class="st" id="z-ordn">订单记录</div><div class="ss" id="z-ordsub">记录每笔订单 · 实时同步</div></div>
+    <div class="export-bar">
+      <button class="btn bts" onclick="exportXL('orders')">导出 Excel</button>
+      <button class="btn bts" style="border-color:var(--info);color:var(--info);" onclick="exportSupplier()">供应商 Excel</button>
+      <button class="btn bts" style="border-color:var(--red);color:var(--red);" onclick="exportSupplierPDF()">供应商 PDF</button>
+    </div></div>
+  <div class="banner" id="cfg-ban">⚠ Firebase 未配置，数据只在本机</div>
+  <div class="panel">
+    <div class="gr4">
+      <div class="fld"><label>日期</label><input type="date" id="o-d"/></div>
+      <div class="fld"><label>客户</label>
+        <select id="o-cust" onchange="autofillWA()"><option value="">-- 选择或新客户 --</option></select>
+      </div>
+      <div class="fld"><label>客户名称（新）</label><input type="text" id="o-c" placeholder="新客户直接填"/></div>
+      <div class="fld"><label>WhatsApp</label>
+        <div style="position:relative;">
+          <input type="tel" id="o-wa" placeholder="60123456789" autocomplete="off"
+            oninput="onWAInput(this.value)"
+            style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;transition:all .2s;padding-right:80px;"/>
+          <div id="wa-matched-tag" style="display:none;position:absolute;right:8px;top:50%;transform:translateY(-50%);background:var(--acc);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:6px;pointer-events:none;">已匹配 ✓</div>
+          <div id="wa-dropdown" style="display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);z-index:500;box-shadow:var(--sh-md);margin-top:3px;max-height:200px;overflow-y:auto;"></div>
+        </div>
+      </div>
+      <div class="fld"><label>运费 (RM)</label><input type="number" id="o-sh" placeholder="0.00"/></div>
+      <div class="fld"><label>订金 Deposit (RM)</label><input type="number" id="o-dep" placeholder="0.00" oninput="calcBalance()"/></div>
+      <div class="fld"><label>状态</label>
+        <select id="o-st"><option value="pending">待完成</option><option value="done">已完成</option></select></div>
+      <div class="fld"><label>折扣 Discount (RM)</label><input type="number" id="o-disc" placeholder="0.00" oninput="calcBalance()"/></div>
+      <div class="fld"><label>尾款状态</label>
+        <select id="o-bal-st"><option value="unpaid">尾款未收</option><option value="paid">尾款已收</option></select></div>
+      <div class="fld ba" id="sales-staff-fld">
+        <label id="z-fstaff">销售员工</label>
+        <select id="o-staff" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;">
+          <option value="">-- 自己录入 --</option>
+        </select>
+      </div>
+      <div class="fld"><label id="z-fn">备注</label><input type="text" id="o-n"/></div>
+    </div>
+    <div style="margin-top:12px">
+      <div class="sec-lbl">产品信息</div>
+      <div class="gr3" style="margin-bottom:10px;">
+        <div class="fld"><label>产品名称 *</label><input type="text" id="o-prod-name" placeholder="直接输入产品名称"/></div>
+        <div class="fld"><label>数量</label><input type="number" id="o-prod-qty" placeholder="0" value="1"/></div>
+        <div class="fld"><label>单价 (RM)</label><input type="number" id="o-prod-price" placeholder="0.00"/></div>
+      </div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:6px;font-weight:600;letter-spacing:.3px;text-transform:uppercase;">或者从库存选择（可选）</div>
+      <div class="prod-select-wrap" id="prod-select-list" style="max-height:180px;overflow-y:auto;"><div style="color:var(--t3);font-size:13px;padding:8px;">暂无库存产品 / No inventory yet</div></div>
+    </div>
+    <!-- Address toggle -->
+    <button class="addr-toggle" id="addr-toggle-btn" onclick="toggleOrderAddr()" style="display:flex;align-items:center;gap:6px;padding:7px 12px;background:transparent;border:0.5px dashed var(--border2);border-radius:var(--rs);font-size:13px;color:var(--t2);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;margin-top:8px;width:100%;transition:all .15s;">
+      + 添加送货地址 <span style="font-size:10px;margin-left:4px;background:var(--s2);padding:1px 6px;border-radius:6px;color:var(--t3);">Optional</span>
+    </button>
+    <div id="order-addr-sec" style="display:none;background:var(--s2);border:0.5px dashed var(--border2);border-radius:var(--rs);padding:12px;margin-top:8px;">
+      <div class="gr3" style="margin-bottom:8px;">
+        <div class="fld" style="grid-column:1/-1"><label id="z-oaddr">地址 Address</label><input type="text" id="o-addr" placeholder="No. 12, Jalan Bahagia 3" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label id="z-ocity">城市 City</label><input type="text" id="o-city" placeholder="Melaka" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label id="z-opost">邮编 Postcode</label><input type="text" id="o-post" placeholder="75450" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label id="z-ostate">州属 State</label><input type="text" id="o-state" placeholder="Melaka" style="background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+      </div>
+      <div style="font-size:11px;color:var(--t3);">以上字段全部 Optional，不填也可提交</div>
+    </div>
+
+    <!-- Deposit summary preview -->
+    <div id="deposit-summary" style="display:none;margin-top:10px;background:var(--warn-dim);border:1px solid var(--warn);border-radius:var(--rs);padding:10px 14px;">
+      <div style="display:flex;justify-content:space-between;font-size:13px;flex-wrap:wrap;gap:8px;">
+        <span>小计：<b id="ds-sub" style="font-family:'JetBrains Mono',monospace;color:var(--text)">RM 0</b></span>
+        <span style="color:var(--red)">折扣：<b id="ds-disc" style="font-family:'JetBrains Mono',monospace">- RM 0</b></span>
+        <span style="color:var(--grn)">最终：<b id="ds-total" style="font-family:'JetBrains Mono',monospace">RM 0</b></span>
+        <span>订金：<b id="ds-dep" style="font-family:'JetBrains Mono',monospace;color:var(--grn)">RM 0</b></span>
+        <span style="color:var(--red)">尾款：<b id="ds-bal" style="font-family:'JetBrains Mono',monospace">RM 0</b></span>
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="sec-lbl">产品图片</div>
+      <div class="upl"><input type="file" id="o-imgs" accept="image/*" multiple onchange="himg(this)"/>
+        <div style="font-size:13px;color:var(--t2);">点击或拖拽上传图片</div></div>
+      <div class="prevs" id="prevs"></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addOrd()" id="z-addOrd">＋ 添加订单</button></div>
+  </div>
+  <div class="fb">
+    <button class="fib on" onclick="filt('all',this)">全部</button>
+    <button class="fib fp" onclick="filt('pending',this)">待完成</button>
+    <button class="fib fd" onclick="filt('done',this)">已完成</button>
+    <input class="fs" type="date" id="d-from" onchange="rord()" title="开始日期"/>
+    <span style="color:var(--t3);font-size:12px;align-self:center;">—</span>
+    <input class="fs" type="date" id="d-to" onchange="rord()" title="结束日期"/>
+    <button class="btn bts" onclick="clrDate()">✕</button>
+    <input class="fs" type="text" id="osrch" oninput="rord()" placeholder="搜索..."/>
+  </div>
+  <div class="panel"><div class="tw"><table><thead id="oh"></thead><tbody id="otb"></tbody></table><div class="empty" id="oe">暂无订单</div></div></div>
+</div>
+
+<!-- INVENTORY -->
+<div class="pg" id="pg-inv">
+  <div class="sh"><div><div class="st" id="z-invn">库存管理</div><div class="ss" id="z-invsub">管理产品库存 · 实时同步</div></div>
+    <div class="export-bar"><button class="btn bts" onclick="exportXL('inv')">📊 导出</button></div></div>
+  <div class="panel">
+    <div class="gr4">
+      <div class="fld"><label id="z-fpn">产品名称</label><input type="text" id="i-n"/></div>
+      <div class="fld"><label>SKU</label><input type="text" id="i-s" placeholder="SKU-001"/></div>
+      <div class="fld"><label id="z-fst2">库存数量</label><input type="number" id="i-q" placeholder="0"/></div>
+      <div class="fld"><label id="z-fms">低库存警戒</label><input type="number" id="i-m" placeholder="10"/></div>
+      <div class="fld bf"><label id="z-fco">成本 (RM) 🔒</label><input type="number" id="i-c" placeholder="0.00"/></div>
+      <div class="fld"><label id="z-fsp">售价 (RM)</label><input type="number" id="i-p" placeholder="0.00"/></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="sec-lbl">产品图片</div>
+      <div class="upl"><input type="file" id="i-img" accept="image/*" onchange="hiimg(this)"/>
+        <div style="font-size:13px;color:var(--t2);">点击上传</div></div>
+      <div class="prevs" id="iprevs"></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addInv()">＋ 添加产品</button></div>
+  </div>
+  <div class="panel"><div class="tw"><table><thead id="ih"></thead><tbody id="itb"></tbody></table><div class="empty" id="ie">暂无库存</div></div></div>
+</div>
+
+<!-- ADS -->
+<div class="pg" id="pg-ads">
+  <div class="sh"><div><div class="st" id="z-adsn">广告成本</div><div class="ss" id="z-adssub">记录每日广告费用</div></div>
+    <div class="export-bar"><button class="btn bts" onclick="exportXL('ads')">📊 导出</button></div></div>
+  <div class="panel">
+    <div class="gr3">
+      <div class="fld"><label id="z-afd">日期</label><input type="date" id="a-d"/></div>
+      <div class="fld"><label>平台</label>
+        <select id="a-p"><option>Facebook</option><option>Instagram</option><option>TikTok</option><option>Google</option><option>其他</option></select></div>
+      <div class="fld"><label id="z-afa">广告费 (RM)</label><input type="number" id="a-a" placeholder="0.00"/></div>
+      <div class="fld"><label id="z-afr">带来订单数</label><input type="number" id="a-r" placeholder="0"/></div>
+      <div class="fld"><label id="z-afn">备注</label><input type="text" id="a-n"/></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addAds()">＋ 添加</button></div>
+  </div>
+  <div class="panel"><div class="tw"><table><thead id="ah"></thead><tbody id="atb"></tbody></table><div class="empty" id="ae">暂无广告记录</div></div></div>
+</div>
+
+<!-- PURCHASE (进货) -->
+<div class="pg" id="pg-pur">
+  <div class="sh"><div><div class="st" id="z-purn">进货记录</div><div class="ss" id="z-pursub">记录每次进货成本，自动计算月利润</div></div>
+    <div class="export-bar"><button class="btn bts" onclick="exportXL('pur')">📊 导出</button></div></div>
+  <div class="panel">
+    <div class="gr4">
+      <div class="fld"><label id="z-pufd">日期</label><input type="date" id="pu-d"/></div>
+      <div class="fld"><label id="z-pupn">产品名称</label><input type="text" id="pu-n" placeholder="例：手表A"/></div>
+      <div class="fld"><label id="z-puq">数量（件）</label><input type="number" id="pu-q" placeholder="0"/></div>
+      <div class="fld"><label id="z-puc">单位成本 (RM)</label><input type="number" id="pu-c" placeholder="0.00"/></div>
+      <div class="fld"><label id="z-put">总成本 (RM)</label><input type="number" id="pu-t" placeholder="自动计算" readonly style="background:var(--s3);"/></div>
+      <div class="fld"><label id="z-pus">供应商</label><input type="text" id="pu-s" placeholder="可选"/></div>
+      <div class="fld"><label id="z-pux">备注</label><input type="text" id="pu-x"/></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addPur()">＋ 添加进货</button></div>
+  </div>
+  <div class="fb">
+    <input class="fs" type="date" id="pu-from" onchange="rpur()" title="开始日期"/>
+    <span style="color:var(--t3);font-size:12px;align-self:center;">—</span>
+    <input class="fs" type="date" id="pu-to" onchange="rpur()" title="结束日期"/>
+    <button class="btn bts" onclick="document.getElementById('pu-from').value='';document.getElementById('pu-to').value='';rpur()">✕ 重置</button>
+    <input class="fs" type="text" id="pu-srch" oninput="rpur()" placeholder="搜索产品/供应商..."/>
+  </div>
+  <div class="panel"><div class="tw"><table><thead id="ph"></thead><tbody id="ptb"></tbody></table><div class="empty" id="pe">暂无进货记录</div></div></div>
+</div>
+
+<!-- PROFIT -->
+<div class="pg" id="pg-pft">
+  <div class="sh"><div><div class="st" id="z-pftn">利润分析</div><div class="ss" id="z-pftsub">按月自动计算 · 收入 - 进货 - 广告 = 净利润</div></div></div>
+  <div id="monthly-profit-cards" class="month-grid"></div>
+  <div class="panel">
+    <div class="st" style="font-size:14px;margin-bottom:1rem;">手动利润计算</div>
+    <div class="gr">
+      <div class="fld"><label id="z-prev">销售收入 (RM)</label><input type="number" id="p-r" placeholder="0.00" oninput="cprof()"/></div>
+      <div class="fld"><label id="z-pcog">产品成本 (RM)</label><input type="number" id="p-c" placeholder="0.00" oninput="cprof()"/></div>
+      <div class="fld"><label id="z-pad">广告费 (RM)</label><input type="number" id="p-a" placeholder="0.00" oninput="cprof()"/></div>
+      <div class="fld"><label id="z-poth">运费/其他 (RM)</label><input type="number" id="p-o" placeholder="0.00" oninput="cprof()"/></div>
+    </div>
+    <div class="rbox" id="pbox">
+      <div class="rrow"><span class="rl">收入</span><span class="rv" id="r-rev">—</span></div>
+      <div class="rrow"><span class="rl">产品成本</span><span class="rv" style="color:var(--red)" id="r-cog">—</span></div>
+      <div class="rrow"><span class="rl">广告费</span><span class="rv" style="color:var(--red)" id="r-ad">—</span></div>
+      <div class="rrow"><span class="rl">运费/其他</span><span class="rv" style="color:var(--red)" id="r-oth">—</span></div>
+      <div class="rdiv"></div>
+      <div class="rrow"><span class="rl" style="font-size:14px;font-weight:700;color:var(--text)">净利润</span><span class="rbig" id="r-pft">—</span></div>
+      <div class="rrow"><span class="rl">利润率</span><span class="rv" id="r-mg">—</span></div>
+      <div class="rrow"><span class="rl">ROAS</span><span class="rv" id="r-roas">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- CRM -->
+<div class="pg" id="pg-crm">
+  <div class="sh"><div><div class="st" id="z-crmn">客户管理 (CRM)</div><div class="ss" id="z-crmsub">查看客户资料和购买历史</div></div>
+    <div class="export-bar">
+      <button class="btn bts" onclick="exportCustWA()">📱 导出号码</button>
+      <button class="btn bts" onclick="exportXL('crm')">📊 导出 Excel</button>
+    </div></div>
+  <div class="panel">
+    <div class="sec-lbl">添加新客户</div>
+    <div class="gr3">
+      <div class="fld"><label id="z-cn">客户名称 *</label><input type="text" id="crm-n" placeholder="姓名"/></div>
+      <div class="fld"><label id="z-cwa">WhatsApp 号码</label><input type="tel" id="crm-wa" placeholder="60123456789"/></div>
+      <div class="fld"><label id="z-caddr">地址（Optional）</label><input type="text" id="crm-addr" placeholder="可选"/></div>
+      <div class="fld"><label id="z-cnote">备注</label><input type="text" id="crm-note" placeholder="可选"/></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addCust()">＋ 添加客户</button></div>
+  </div>
+  <div style="margin-bottom:.75rem;"><input class="fs" type="text" id="crm-srch" oninput="rCRM()" placeholder="搜索客户..." style="width:100%;"/></div>
+  <div id="crm-list"></div>
+</div>
+
+<!-- AFTERSALES -->
+<div class="pg" id="pg-af">
+  <div class="sh"><div><div class="st" id="z-afn">售后记录</div><div class="ss" id="z-afsub">退货 / 返修 / 投诉处理</div></div>
+    <div class="export-bar"><button class="btn bts" onclick="exportXL('af')">📊 导出</button></div></div>
+  <div class="panel">
+    <div class="gr4">
+      <div class="fld"><label id="z-affd">日期</label><input type="date" id="af-d"/></div>
+      <div class="fld"><label>客户</label>
+        <select id="af-cust"><option value="">-- 选择客户 --</option></select></div>
+      <div class="fld"><label id="z-aftype">类型</label>
+        <select id="af-type">
+          <option value="return">退货</option>
+          <option value="repair">返修</option>
+          <option value="complaint">投诉</option>
+          <option value="exchange">换货</option>
+        </select></div>
+      <div class="fld"><label id="z-afprod">产品</label><input type="text" id="af-prod" placeholder="产品名称"/></div>
+      <div class="fld"><label>状态</label>
+        <select id="af-st">
+          <option value="open">待处理</option>
+          <option value="processing">处理中</option>
+          <option value="done">已完成</option>
+        </select></div>
+      <div class="fld"><label id="z-afref">退款金额 (RM)</label><input type="number" id="af-ref" placeholder="0.00"/></div>
+      <div class="fld" style="grid-column:1/-1"><label id="z-afdesc">问题描述</label><input type="text" id="af-desc" placeholder="描述问题..."/></div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="sec-lbl">售后图片（可选）</div>
+      <div class="upl"><input type="file" id="af-imgs" accept="image/*" multiple onchange="hafimg(this)"/>
+        <div style="font-size:13px;color:var(--t2);" id="z-afuph">点击上传图片（退货/损坏凭证）</div></div>
+      <div class="prevs" id="afprevs"></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addAF()">＋ 添加售后</button></div>
+  </div>
+  <div class="fb">
+    <button class="fib on" onclick="filtAF('all',this)">全部</button>
+    <button class="fib fp" onclick="filtAF('open',this)">待处理</button>
+    <button class="fib" onclick="filtAF('processing',this)" style="border-color:var(--warn);color:var(--warn);">处理中</button>
+    <button class="fib fd" onclick="filtAF('done',this)">已完成</button>
+  </div>
+  <div class="panel"><div class="tw"><table><thead id="afh"></thead><tbody id="aftb"></tbody></table><div class="empty" id="afe">暂无售后记录</div></div></div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="pg" id="pg-ov">
+  <div class="sh">
+    <div><div class="st" id="z-ovn">总览</div><div class="ss">按月统计业绩</div></div>
+    <div class="export-bar"><button class="btn bts" onclick="exportXL('all')">全部导出</button></div>
+  </div>
+
+  <!-- Filter bar -->
+  <div class="panel" style="padding:.75rem 1.25rem;">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <span style="font-size:12px;font-weight:700;color:var(--t2);letter-spacing:.4px;">月份</span>
+      <select id="ov-month-sel" onchange="rov()" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:6px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;">
+        <option value="all">全部时间</option>
+      </select>
+      <span style="font-size:12px;font-weight:700;color:var(--t2);letter-spacing:.4px;">或日期范围</span>
+      <input type="date" id="ov-from" onchange="rov()" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:6px 10px;color:var(--text);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;"/>
+      <span style="color:var(--t3);">—</span>
+      <input type="date" id="ov-to" onchange="rov()" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:6px 10px;color:var(--text);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;"/>
+      <button class="btn bts" onclick="resetOvFilter()">✕ 重置</button>
+    </div>
+  </div>
+
+  <!-- Summary cards -->
+  <!-- Boss only: purchase cost + net profit -->
+  <div class="sgrid bo" id="ov-bo-grid">
+    <div class="scard"><div class="slbl" id="z-opur">总进货成本</div><div class="sval r" id="ov-pur">RM 0</div></div>
+    <div class="scard"><div class="slbl" id="z-opft">净利润</div><div class="sval g" id="ov-pft">RM 0</div></div>
+  </div>
+
+  <!-- Boss + Admin: revenue, orders, customers, ads, aftersales, low stock -->
+  <div class="sgrid ba" id="ov-ba-grid">
+    <div class="scard"><div class="slbl" id="z-otr">总收入</div><div class="sval a" id="ov-r">RM 0</div></div>
+    <div class="scard" style="border:1.5px solid var(--grn)">
+      <div class="slbl" style="color:var(--grn)">已完成销售额</div>
+      <div class="sval g" id="ov-done-rev">RM 0</div>
+      <div style="font-size:11px;color:var(--t2);margin-top:4px" id="ov-done-cnt">0 笔</div>
+    </div>
+    <div class="scard" style="border:1.5px solid var(--warn)">
+      <div class="slbl" style="color:var(--warn)">待完成销售额</div>
+      <div class="sval w" id="ov-pend-rev">RM 0</div>
+      <div style="font-size:11px;color:var(--t2);margin-top:4px" id="ov-pend-cnt">0 笔待收款</div>
+    </div>
+    <div class="scard"><div class="slbl" id="z-oto">总订单</div><div class="sval" id="ov-t">0</div></div>
+    <div class="scard"><div class="slbl" id="z-ocust">客户总数</div><div class="sval a" id="ov-custs">0</div></div>
+    <div class="scard"><div class="slbl" id="z-ota">总广告费</div><div class="sval r" id="ov-a">RM 0</div></div>
+    <div class="scard"><div class="slbl" id="z-oaf">待处理售后</div><div class="sval r" id="ov-af">0</div></div>
+    <div class="scard"><div class="slbl" id="z-ols">低库存</div><div class="sval r" id="ov-l">0</div></div>
+  </div>
+
+  <!-- Staff: own performance card -->
+  <div class="panel bs" id="my-perf-panel">
+    <div style="font-size:14px;font-weight:700;margin-bottom:.75rem;" id="z-myp">我的业绩</div>
+    <div class="sgrid" style="margin-bottom:0;">
+      <div class="scard" style="border:1.5px solid var(--acc)">
+        <div class="slbl" style="color:var(--acc)" id="z-myord">我的订单</div>
+        <div class="sval a" id="my-ord">0</div>
+      </div>
+      <div class="scard" style="border:1.5px solid var(--grn)">
+        <div class="slbl" style="color:var(--grn)" id="z-myrev">已完成销售额</div>
+        <div class="sval g" id="my-done-rev">RM 0</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:3px;" id="my-done-cnt">0 笔</div>
+      </div>
+      <div class="scard" style="border:1.5px solid var(--warn)">
+        <div class="slbl" style="color:var(--warn)" id="z-mypend">待完成</div>
+        <div class="sval w" id="my-pend-rev">RM 0</div>
+        <div style="font-size:11px;color:var(--t2);margin-top:3px;" id="my-pend-cnt">0 笔</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Appointment List - visible to all -->
+  <div class="panel" id="appt-panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:14px;font-weight:700;">&#128197; 预约列表</div>
+      <div style="display:flex;gap:6px;">
+        <button class="fib on" id="apf-all" onclick="filtApptOv('all',this)">全部</button>
+        <button class="fib" id="apf-pend" onclick="filtApptOv('pending',this)" style="border-color:var(--warn);color:var(--warn);">待见面</button>
+        <button class="fib" id="apf-done" onclick="filtApptOv('done',this)" style="border-color:var(--grn);color:var(--grn);">已完成</button>
+      </div>
+    </div>
+    <div id="appt-list"><div class="empty">暂无预约记录</div></div>
+  </div>
+
+  <!-- Staff ranking -->
+  <div class="panel">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:14px;font-weight:700;">员工业绩排名</div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="rank-month-sel" onchange="rov()" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:5px 10px;color:var(--text);font-size:12px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;">
+          <option value="current">本月</option>
+        </select>
+        <span id="rank-period-label" style="font-size:11px;color:var(--t2);"></span>
+      </div>
+    </div>
+    <div class="tw"><table><thead id="sh2"></thead><tbody id="stb"></tbody></table><div class="empty" id="se">暂无数据</div></div>
+  </div>
+
+  <!-- Monthly breakdown - boss+admin only -->
+  <div class="panel bo">
+    <div style="font-size:14px;font-weight:700;margin-bottom:1rem;">每月明细</div>
+    <div class="tw">
+      <table>
+        <thead><tr>
+          <th>月份</th>
+          <th style="color:var(--grn)">已完成金额</th>
+          <th style="color:var(--warn)">待完成金额</th>
+          <th>总收入</th>
+          <th>进货成本</th>
+          <th>广告费</th>
+          <th>净利润</th>
+          <th>订单数</th>
+        </tr></thead>
+        <tbody id="ov-month-tb"></tbody>
+      </table>
+      <div class="empty" id="ov-month-empty">暂无数据</div>
+    </div>
+  </div>
+</div>
+
+<!-- USER MANAGEMENT -->
+<div class="pg" id="pg-usr">
+  <div class="sh"><div><div class="st" id="z-usrn">账号管理</div><div class="ss" id="z-usrsub">管理团队账号和密码</div></div></div>
+
+  <!-- Change own password -->
+  <div class="panel">
+    <div class="sec-lbl">更改我的密码 / Change My Password</div>
+    <div class="gr3">
+      <div class="fld"><label>当前密码 / Current Password</label><input type="password" id="pw-old" placeholder="输入当前密码"/></div>
+      <div class="fld"><label>新密码 / New Password（至少6位）</label><input type="password" id="pw-new" placeholder="输入新密码"/></div>
+      <div class="fld"><label>确认新密码 / Confirm</label><input type="password" id="pw-confirm" placeholder="再次输入新密码"/></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="changeMyPassword()">更改密码 / Change Password</button></div>
+  </div>
+
+  <div class="panel">
+    <div class="sec-lbl">添加新账号</div>
+    <div class="gr3">
+      <div class="fld"><label id="z-nuname">用户名</label><input type="text" id="nu-name" placeholder="staff3"/></div>
+      <div class="fld"><label id="z-nupass">密码（至少6位）</label><input type="password" id="nu-pass"/></div>
+      <div class="fld"><label>角色</label>
+        <select id="nu-role"><option value="staff">员工 (Staff)</option><option value="admin">Admin</option><option value="boss">老板 (Boss)</option></select></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="addUser()">＋ 添加账号</button></div>
+  </div>
+  <div class="panel"><div class="sec-lbl">当前账号</div><div id="user-list"></div></div>
+  <div class="panel">
+    <div class="sec-lbl">老板 OTP 设置</div>
+    <div style="font-size:13px;color:var(--t2);margin-bottom:10px;">设置一次性密码，使用一次后自动失效。</div>
+    <div class="gr">
+      <div class="fld"><label>设置 OTP（4-8位）</label><input type="text" id="otp-set" placeholder="例：123456" maxlength="8" style="font-family:'JetBrains Mono',monospace;letter-spacing:3px;"/></div>
+    </div>
+    <div class="fe"><button class="btn bta" onclick="saveOTP()">保存 OTP</button></div>
+  </div>
+</div>
+
+</div></div>
+<div class="toast" id="toast"></div>
+
+<!-- APPOINTMENT MODAL -->
+<div id="appt-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:440px;box-shadow:var(--sh-md);">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-weight:700;font-size:15px;">&#128197; 预约见面</div>
+      <button onclick="closeAppt()" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--t2);">&#x2715;</button>
+    </div>
+    <div style="padding:1.25rem;">
+      <input type="hidden" id="ap-key"/>
+      <div style="background:var(--s2);border-radius:var(--rs);padding:8px 12px;font-size:12px;color:var(--t2);margin-bottom:12px;" id="ap-cust-info"></div>
+      <div class="gr3" style="margin-bottom:10px;">
+        <div class="fld"><label>预约日期</label>
+          <input type="date" id="ap-dt" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+        </div>
+        <div class="fld"><label>预约时间</label>
+          <input type="time" id="ap-tm" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+        </div>
+        <div class="fld"><label>状态</label>
+          <select id="ap-st" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;">
+            <option value="pending">待见面</option>
+            <option value="done">已完成</option>
+            <option value="cancel">已取消</option>
+          </select>
+        </div>
+      </div>
+      <div class="fld" style="margin-bottom:10px;">
+        <label>见面地点</label>
+        <input type="text" id="ap-loc" placeholder="例：Starbucks SS15 / 客户家" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+      </div>
+      <div class="fld" style="margin-bottom:12px;">
+        <label>备注（可选）</label>
+        <input type="text" id="ap-note" placeholder="其他备注..." style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+      </div>
+      <div class="fe">
+        <button class="btn" onclick="clearAppt()">清除预约</button>
+        <button class="btn" onclick="closeAppt()">取消</button>
+        <button class="btn bta" onclick="saveAppt()">保存预约</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT ORDER MODAL -->
+<div id="edit-ord-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:1rem;overflow-y:auto;">
+  <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:620px;box-shadow:var(--sh-md);margin:auto;">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);z-index:1;">
+      <div style="font-weight:700;font-size:15px;">编辑订单 / Edit Order</div>
+      <button onclick="closeEditOrd()" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--t2);">&#x2715;</button>
+    </div>
+    <div style="padding:1.25rem;">
+      <input type="hidden" id="eo-key"/>
+      <div class="gr4" style="margin-bottom:10px;">
+        <div class="fld"><label>日期</label><input type="date" id="eo-dt"/></div>
+        <div class="fld"><label>客户名称</label><input type="text" id="eo-c"/></div>
+        <div class="fld"><label>WhatsApp</label><input type="tel" id="eo-wa"/></div>
+        <div class="fld"><label>运费 (RM)</label><input type="number" id="eo-sh" placeholder="0.00"/></div>
+        <div class="fld"><label>订金 (RM)</label><input type="number" id="eo-dep" placeholder="0.00" oninput="calcEoBalance()"/></div>
+        <div class="fld"><label>折扣 (RM)</label><input type="number" id="eo-disc" placeholder="0.00" oninput="calcEoBalance()"/></div>
+        <div class="fld"><label>订单状态</label>
+          <select id="eo-st" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;">
+            <option value="pending">待完成</option><option value="done">已完成</option>
+          </select></div>
+        <div class="fld"><label>尾款状态</label>
+          <select id="eo-bal-st" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;">
+            <option value="unpaid">尾款未收</option><option value="paid">尾款已收</option>
+          </select></div>
+      </div>
+      <div class="fld" style="margin-bottom:10px;"><label>产品（逗号分隔）</label>
+        <input type="text" id="eo-prods" placeholder="手表A x2, 手链B x1" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+      </div>
+      <div class="fld" style="margin-bottom:10px;"><label>备注</label>
+        <input type="text" id="eo-n" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/>
+      </div>
+      <div class="sec-lbl">送货地址（Optional）</div>
+      <div class="gr4" style="margin-bottom:10px;">
+        <div class="fld" style="grid-column:1/-1"><label>地址</label><input type="text" id="eo-addr" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label>城市</label><input type="text" id="eo-city"/></div>
+        <div class="fld"><label>邮编</label><input type="text" id="eo-post"/></div>
+        <div class="fld"><label>州属</label><input type="text" id="eo-state"/></div>
+      </div>
+      <!-- Balance summary -->
+      <div id="eo-summary" style="display:none;background:var(--warn-dim);border:1px solid rgba(224,123,0,.3);border-radius:var(--rs);padding:10px 14px;font-size:12px;margin-bottom:10px;display:flex;gap:12px;flex-wrap:wrap;">
+        <span>最终: <b id="eo-final" style="font-family:'JetBrains Mono',monospace;">RM 0</b></span>
+        <span style="color:var(--grn)">订金: <b id="eo-dep-show" style="font-family:'JetBrains Mono',monospace;">RM 0</b></span>
+        <span style="color:var(--red)">尾款: <b id="eo-bal-show" style="font-family:'JetBrains Mono',monospace;">RM 0</b></span>
+      </div>
+      <div class="fe">
+        <button class="btn" onclick="closeEditOrd()">取消</button>
+        <button class="btn bta" onclick="saveEditOrd()">保存修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT CUSTOMER MODAL -->
+<div id="edit-cust-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:480px;box-shadow:var(--sh-md);">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-weight:700;font-size:15px;">编辑客户 / Edit Customer</div>
+      <button onclick="closeEditCust()" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--t2);">&#x2715;</button>
+    </div>
+    <div style="padding:1.25rem;">
+      <input type="hidden" id="ec-key"/>
+      <div class="gr3" style="margin-bottom:10px;">
+        <div class="fld"><label>客户名称 *</label><input type="text" id="ec-n" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label>WhatsApp</label><input type="tel" id="ec-wa" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld"><label>地址</label><input type="text" id="ec-addr" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+        <div class="fld" style="grid-column:1/-1"><label>备注</label><input type="text" id="ec-note" style="background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;width:100%;"/></div>
+      </div>
+      <div class="fe">
+        <button class="btn" onclick="closeEditCust()">取消</button>
+        <button class="btn bta" onclick="saveEditCust()">保存修改</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER NOTES MODAL -->
+<div id="notes-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;box-shadow:var(--sh-md);">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <div style="font-weight:700;font-size:15px;" id="nm-title">订单备注</div>
+        <div style="font-size:12px;color:var(--t2);" id="nm-sub"></div>
+      </div>
+      <button onclick="closeNotes()" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--t2);">✕</button>
+    </div>
+    <div id="notes-list" style="flex:1;overflow-y:auto;padding:1rem;display:flex;flex-direction:column;gap:10px;"></div>
+    <div style="padding:1rem;border-top:1px solid var(--border);display:flex;gap:8px;">
+      <input type="text" id="note-input" placeholder="输入备注..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();addNote();}"
+        style="flex:1;background:var(--s2);border:1px solid var(--border);border-radius:var(--rs);padding:9px 12px;color:var(--text);font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;outline:none;"/>
+      <button class="btn bta" onclick="addNote()" style="white-space:nowrap;">发送</button>
+    </div>
+  </div>
+</div>
+
+<!-- ORDER DEPOSIT MODAL -->
+<div id="deposit-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9000;align-items:center;justify-content:center;padding:1rem;">
+  <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:420px;box-shadow:var(--sh-md);">
+    <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+      <div style="font-weight:700;font-size:15px;">订金 / 尾款管理</div>
+      <button onclick="closeDeposit()" style="background:transparent;border:none;font-size:20px;cursor:pointer;color:var(--t2);">✕</button>
+    </div>
+    <div style="padding:1.25rem;">
+      <div id="dm-summary" style="background:var(--s2);border-radius:var(--rs);padding:1rem;margin-bottom:1rem;font-size:13px;"></div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <div class="fld"><label>调整订金金额 (RM)</label><input type="number" id="dm-dep" placeholder="0.00" oninput="updateDmSummary()"/></div>
+        <div class="fld"><label>尾款状态</label>
+          <select id="dm-bal-st" onchange="updateDmSummary()">
+            <option value="unpaid">尾款未收</option>
+            <option value="paid">尾款已收</option>
+          </select>
+        </div>
+        <div class="fld"><label>备注</label><input type="text" id="dm-note" placeholder="可选"/></div>
+      </div>
+      <div style="background:var(--warn-dim);border:1px solid var(--warn);border-radius:var(--rs);padding:10px;margin-top:1rem;font-size:13px;" id="dm-calc"></div>
+      <div class="fe" style="margin-top:1rem;">
+        <button class="btn" onclick="closeDeposit()">取消</button>
+        <button class="btn bta" onclick="saveDeposit()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ── STATE ────────────────────────────────────────────────────
+let lang='zh',cu=null,of='all',aff='all';
+let orders={},inv={},adRecs={},purRecs={},customers={},afRecs={},users={};
+let fb=false,pimgs=[],iimg=null,selProds={},deletedUsers={};
+const DEF_USERS={boss:{pass:'boss123',role:'boss'},admin1:{pass:'admin123',role:'admin'},staff1:{pass:'staff123',role:'staff'},staff2:{pass:'staff123',role:'staff'}};
+
+function fmt(n){return'RM '+parseFloat(n||0).toFixed(2);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function getYM(dt){return dt?(dt.slice(0,7)):''}
+
+// ── FIREBASE ─────────────────────────────────────────────────
+function initFB(){
+  if(window._fbOK!=null)startFB();
+  else document.addEventListener('fbReady',startFB);
+}
+function startFB(){
+  if(!window._db||!window._fbOK){showLogin();return;}
+  try{
+    const paths=['orders','inventory','adRecs','purRecs','customers','afRecs','users','deletedUsers'];
+    const cbs={orders:d=>{orders=d||{};if(cu){rord();rProdSelect();}},
+      inventory:d=>{inv=d||{};if(cu){rinv();rProdSelect();}},
+      adRecs:d=>{adRecs=d||{};if(cu)rads();},
+      purRecs:d=>{purRecs=d||{};if(cu){rpur();rMonthProfit();}},
+      customers:d=>{customers=d||{};if(cu){rCRM();fillCustSelects();}},
+      afRecs:d=>{afRecs=d||{};if(cu)rAF();},
+      users:d=>{users={...DEF_USERS,...(d||{})};if(cu){rUsers();fillStaffSelect();}},
+      deletedUsers:d=>{deletedUsers=d||{};if(cu){rUsers();fillStaffSelect();}}};
+    paths.forEach(p=>window._onValue(window._ref(window._db,p),s=>cbs[p](s.val())));
+    fb=true;
+  }catch(e){fb=false;}
+  showLogin();
+}
+function showLogin(){
+  setTimeout(()=>{document.getElementById('ld').style.display='none';document.getElementById('ln').style.display='flex';applyL();},900);
+}
+function dbp(path,data){
+  if(fb&&window._db)return window._push(window._ref(window._db,path),data);
+  const id=uid();
+  const map={orders,inventory:inv,adRecs,purRecs,customers,afRecs,users};
+  if(map[path])map[path][id]=data;
+  return Promise.resolve({key:id});
+}
+function dbu(path,data){
+  if(fb&&window._db){window._update(window._ref(window._db,path),data);return;}
+  const parts=path.split('/');
+  const map={orders,inventory:inv,adRecs,purRecs,customers,afRecs,users};
+  if(map[parts[0]]&&map[parts[0]][parts[1]])Object.assign(map[parts[0]][parts[1]],data);
+}
+function dbr(path){
+  if(fb&&window._db){window._remove(window._ref(window._db,path));return;}
+  const parts=path.split('/');
+  const map={orders,inventory:inv,adRecs,purRecs,customers,afRecs,users};
+  if(map[parts[0]])delete map[parts[0]][parts[1]];
+}
+function dbSet(path,data){
+  if(fb&&window._db)window._set(window._ref(window._db,path),data);
+}
+
+// ── TRANSLATIONS ─────────────────────────────────────────────
+const TX={
+zh:{
+  fn:'备注',  date:'日期',fq:'数量',frev:'销售收入 (RM)',fcog:'产品成本 (RM)',fad:'广告费 (RM)',foth:'运费/其他 (RM)',
+  fpn:'产品名称',fst2:'库存数量',fms:'低库存警戒线',fco:'成本 (RM)',fsp:'售价 (RM)',fpi:'产品图片',
+  fpu:'采购成本 (RM)',fpk:'包装费 (RM)',fsu:'运费/件 (RM)',fco2:'平台佣金 (%)',fau:'广告/件 (RM)',ftp:'目标售价 (RM)',
+  custN:'客户名称 *',custWA:'WhatsApp 号码',custAddr:'地址（Optional）',
+  afType:'类型',afProd:'产品',afRef:'退款金额 (RM)',afDesc:'问题描述',
+  addrLbl:'地址',cityLbl:'城市',postLbl:'邮编',stateLbl:'州属',
+  nuName:'用户名',nuPass:'密码（至少6位）',
+  pwOld:'当前密码',pwNew:'新密码（至少6位）',pwConfirm:'确认新密码',
+  unitCost:'单位成本 (RM)',totalCost2:'总成本（自动）',supplier:'供应商',
+  adsCost:'广告费 (RM)',adsOrd:'带来订单数',fst:'状态',fbalst:'尾款状态',fstaff:'销售员工',opSelf:'-- 自己录入 --',
+  unitCost:'单位成本 (RM)',totalCost2:'总成本（自动）',supplier:'供应商',
+  custN:'客户名称 *',custWA:'WhatsApp 号码',custAddr:'地址（Optional）',
+  afType:'类型',afProd:'产品',afRef:'退款金额 (RM)',afDesc:'问题描述',
+  addrLbl:'地址 Address',cityLbl:'城市 City',postLbl:'邮编 Postcode',stateLbl:'州属 State',
+  nuName:'用户名',nuPass:'密码（至少6位）',
+  adsCost:'广告费 (RM)',adsOrd:'带来订单数',opPend:'待完成',opDone:'已完成',opUnpaid:'尾款未收',opPaid:'尾款已收',addrToggle:'+ 添加送货地址',addrOpt:'Optional',ordAmt:'金额（点击编辑）',ordDisc:'折扣（点击编辑）',notesSend:'发送',depMgr:'订金/尾款管理',
+  lsub:'请登录以继续',uname:'用户名',pass:'密码',lbtn:'登录',lo:'退出',
+  hint:'<b>老板：</b> boss<br><b>Admin：</b> admin1<br><b>员工：</b> staff1 / staff2',
+  nOrd:'订单',nInv:'库存',nAds:'广告',nPur:'进货',nPft:'利润',nCrm:'客户',nAf:'售后',nOv:'总览',nUsr:'账号',
+  ordn:'订单记录',ordsub:'记录每笔订单 · 实时同步',
+  invn:'库存管理',invsub:'管理产品库存 · 实时同步',
+  adsn:'广告成本',adssub:'记录每日广告费用',
+  purn:'进货记录',pursub:'记录每次进货成本，自动计算月利润',
+  pftn:'利润分析',pftsub:'按月自动计算 · 收入 - 进货 - 广告 = 净利润',
+  crmn:'客户管理 (CRM)',crmsub:'查看客户资料和购买历史',
+  afn:'售后记录',afsub:'退货 / 返修 / 投诉处理',
+  ovn:'总览',usrn:'账号管理',usrsub:'管理团队账号和密码',
+  boss:'老板',staff:'员工',
+  addOrd:'＋ 添加订单',addInv:'＋ 添加产品',addAds:'＋ 添加',addPur:'＋ 添加进货',addCust:'＋ 添加客户',addAF:'＋ 添加售后',
+  filterAll:'全部',filterPend:'待完成',filterDone:'已完成',filterOpen:'待处理',filterProc:'处理中',
+  exWA:' 导出号码',exXL:' 导出 Excel',exAll:' 全部导出',exOrd:' 导出 Excel',
+  searchCust:'搜索客户...',searchOrd:'搜索...',
+  statusDone:'已完成',statusPend:'待完成',statusOpen:'待处理',statusProc:'处理中',
+  typeReturn:'退货',typeRepair:'返修',typeComplaint:'投诉',typeExchange:'换货',
+  noOrders:'暂无订单',noInv:'暂无库存',noAds:'暂无广告记录',noPur:'暂无进货记录',noCust:'暂无客户，请添加',noAF:'暂无售后记录',noData:'暂无数据',
+  afuph:'点击上传图片（退货/损坏凭证）',
+  uph:'点击或拖拽上传图片',
+  prodInfo:'产品信息',prodName:'产品名称 *',prodQty:'数量',prodPrice:'单价 (RM)',
+  orFromInv:'或者从库存选择（可选）',
+  secLblProdImg:'产品图片',secLblAfImg:'售后图片（可选）',
+  selCust:'-- 选择客户 --',selNewCust:'-- 选择或新客户 --',
+  custN:'客户名称 *',custWA:'WhatsApp 号码',custAddr:'地址（Optional）',custNote:'备注',
+  afType:'类型',afProd:'产品',afDesc:'问题描述',afRef:'退款金额 (RM)',afStatus:'状态',afDate:'日期',afCust:'客户',
+  totalRev:'总收入',myPerf:'我的业绩',myOrd:'我的订单',myRev:'已完成销售额',myPend:'待完成',totalAds:'总广告',totalPur:'总进货成本',netPft:'净利润',totalOrd:'总订单',
+  pendOrd:'待完成',doneOrd:'已完成',totalCust:'客户总数',pendAF:'待处理售后',lowStock:'低库存',
+  staffStats:'员工统计',staffName:'员工',staffOrd:'订单数',staffRev:'总收入',staffPend:'待完成',staffDone:'已完成',
+  monthlyProfit:'净利润',monthRev:'总收入',monthPur:'进货成本',monthAds:'广告费',monthShip:'运费',monthOrd:'订单数',
+  noMonthData:'暂无数据，请先添加订单和进货记录',
+  addUserLbl:'添加新账号',currentUsers:'当前账号',otpSetup:'老板 OTP 设置',otpDesc:'设置一次性密码，使用一次后自动失效。',otpSaved:'OTP 已保存 ✓',
+  fst:'状态',fbalst:'尾款状态',fstaff:'销售员工',
+  opSelf:'-- 自己录入 --',opPend:'待完成',opDone:'已完成',opUnpaid:'尾款未收',opPaid:'尾款已收',
+  addrToggle:'+ 添加送货地址',addrHide:'- 隐藏地址',addrOpt:'Optional',
+  addrLbl:'地址 Address',cityLbl:'城市 City',postLbl:'邮编 Postcode',stateLbl:'州属 State',
+  addrNote:'以上字段全部 Optional，不填也可提交',
+  waMatched:'已匹配',waNew:'新客户，提交后自动加入 CRM',
+  depSub:'小计',depDisc:'折扣',depFinal:'最终',depDep:'订金',depBal:'尾款',
+  balUnpaid:'尾款未收',balPaid:'尾款已收',
+  ordAmt:'金额（点击编辑）',ordDisc:'折扣（点击编辑）',
+  notesSend:'发送',notesEmpty:'暂无备注，添加第一条吧',
+  depMgr:'订金 / 尾款管理',depAdj:'调整订金金额 (RM)',depBalSt:'尾款状态',depNote:'备注（可选）',
+  pwChange:'更改我的密码',pwOld:'当前密码',pwNew:'新密码（至少6位）',pwConfirm:'确认新密码',pwBtn:'更改密码',
+  addAccLbl:'添加新员工账号',curAccLbl:'当前账号',otpLbl:'老板 OTP 设置',otpDesc:'设置一次性密码，使用一次后自动失效。',otpLblInp:'设置 OTP（4-8位）',otpBtn:'保存 OTP',
+  fst:'状态',fbalst:'尾款状态',fstaff:'销售员工',opSelf:'-- 自己录入 --',
+  opPend:'待完成',opDone:'已完成',opUnpaid:'尾款未收',opPaid:'尾款已收',
+  addrToggle:'+ 添加送货地址',addrHide:'- 隐藏地址',addrOpt:'Optional',
+  ordAmt:'金额（点击编辑）',ordDisc:'折扣（点击编辑）',
+  notesSend:'发送',depMgr:'订金/尾款管理',
+  toastOrdAdd:'订单已添加 ✓',toastInvAdd:'产品已添加 ✓',toastAdsAdd:'已添加 ✓',toastPurAdd:'进货已记录 ✓',toastCustAdd:'客户已添加 ✓',toastAFAdd:'售后记录已添加 ✓',
+  toastUpd:'已更新 ✓',toastDel:'已删除 ✓',toastExp:'Excel 已导出 ✓',toastWAExp:'号码已复制到剪贴板 ✓',
+  toastNoPD:'只能删除自己的记录',toastNoPI:'只有老板可删除',
+  errCust:'请填写客户名称',errProd:'请输入产品名称或从库存选择',errCRM:'请输入客户名称',errAFCust:'请选择客户',errUser:'请填写用户名和密码（至少6位）',errOTP:'OTP 错误或已失效',errPur:'请填写产品名称和数量',
+  delBtn:'删除',adjBtn:'调整',waBtn:'',
+  date:'日期',customer:'客户',product:'产品',image:'图片',revenue:'收入',shipping:'运费',status:'状态',by:'录入',notify:'通知',
+  invImg:'图片',invProd:'产品',invStock:'库存',invAlert:'警戒',invCost:'成本',invPrice:'售价',invProfit:'利润/件',invStatus:'状态',
+  adsDate:'日期',adsPlatform:'平台',adsCost:'广告费',adsOrders:'订单数',adsNote:'备注',
+  purDate:'日期',purProd:'产品',purQty:'数量',purCost:'单价',purTotal:'总成本',purSupp:'供应商',purNote:'备注',
+  afDate2:'日期',afCust2:'客户',afType2:'类型',afProd2:'产品',afDesc2:'描述',afRef2:'退款',afStatus2:'状态',
+  shStaff:'员工',shOrd:'订单数',shRev:'总收入',shPend:'待完成',shDone:'已完成',
+  custOrd:'订单',custRev:'总消费',custLast:'最近',custProds:'购买过',custNotes:'',
+  noInvForSel:'暂无库存产品',
+},
+en:{
+  fn:'Notes',  date:'Date',fq:'Qty',frev:'Revenue (RM)',fcog:'Product Cost (RM)',fad:'Ad Cost (RM)',foth:'Shipping/Others (RM)',
+  fpn:'Product Name',fst2:'Stock',fms:'Low Stock Alert',fco:'Cost (RM)',fsp:'Price (RM)',fpi:'Product Image',
+  fpu:'Purchase Cost (RM)',fpk:'Packaging (RM)',fsu:'Shipping/Unit (RM)',fco2:'Platform Fee (%)',fau:'Ad/Unit (RM)',ftp:'Target Price (RM)',
+  custN:'Customer Name *',custWA:'WhatsApp Number',custAddr:'Address (Optional)',
+  afType:'Type',afProd:'Product',afRef:'Refund Amount (RM)',afDesc:'Issue Description',
+  addrLbl:'Address',cityLbl:'City',postLbl:'Postcode',stateLbl:'State',
+  nuName:'Username',nuPass:'Password (min 6)',
+  pwOld:'Current Password',pwNew:'New Password (min 6)',pwConfirm:'Confirm Password',
+  unitCost:'Unit Cost (RM)',totalCost2:'Total Cost (Auto)',supplier:'Supplier',
+  adsCost:'Ad Cost (RM)',adsOrd:'Orders Generated',fst:'Status',fbalst:'Balance Status',fstaff:'Sales Staff',opSelf:'-- Self --',
+  unitCost:'Unit Cost (RM)',totalCost2:'Total Cost (Auto)',supplier:'Supplier',
+  custN:'Customer Name *',custWA:'WhatsApp Number',custAddr:'Address (Optional)',
+  afType:'Type',afProd:'Product',afRef:'Refund Amount (RM)',afDesc:'Issue Description',
+  addrLbl:'Address',cityLbl:'City',postLbl:'Postcode',stateLbl:'State',
+  nuName:'Username',nuPass:'Password (min 6)',
+  adsCost:'Ad Cost (RM)',adsOrd:'Orders Generated',opPend:'Pending',opDone:'Completed',opUnpaid:'Balance Unpaid',opPaid:'Balance Paid',addrToggle:'+ Add Delivery Address',addrOpt:'Optional',ordAmt:'Amount (click to edit)',ordDisc:'Discount (click to edit)',notesSend:'Send',depMgr:'Deposit/Balance',
+  lsub:'Please log in',uname:'Username',pass:'Password',lbtn:'Login',lo:'Logout',
+  hint:'<b>Boss:</b> boss<br><b>Admin:</b> admin1<br><b>Staff:</b> staff1 / staff2',
+  nOrd:'Orders',nInv:'Inventory',nAds:'Ads',nPur:'Purchase',nPft:'Profit',nCrm:'Customers',nAf:'After-Sales',nOv:'Overview',nUsr:'Accounts',
+  ordn:'Order Records',ordsub:'Record every order · Live sync',
+  invn:'Inventory',invsub:'Manage product inventory · Live sync',
+  adsn:'Ad Costs',adssub:'Record daily advertising expenses',
+  purn:'Purchase Records',pursub:'Record purchase costs, auto-calculate monthly profit',
+  pftn:'Profit Analysis',pftsub:'Auto-calculated monthly · Revenue - Purchase - Ads = Net Profit',
+  crmn:'Customer CRM',crmsub:'View customer profiles and purchase history',
+  afn:'After-Sales',afsub:'Returns / Repairs / Complaints',
+  ovn:'Overview',usrn:'Account Management',usrsub:'Manage team accounts',
+  boss:'Boss',staff:'Staff',
+  addOrd:'＋ Add Order',addInv:'＋ Add Product',addAds:'＋ Add',addPur:'＋ Add Purchase',addCust:'＋ Add Customer',addAF:'＋ Add Record',
+  filterAll:'All',filterPend:'Pending',filterDone:'Completed',filterOpen:'Open',filterProc:'Processing',
+  exWA:' Export Numbers',exXL:' Export Excel',exAll:' Export All',exOrd:' Export Excel',
+  searchCust:'Search customer...',searchOrd:'Search...',
+  statusDone:'Completed',statusPend:'Pending',statusOpen:'Open',statusProc:'Processing',
+  typeReturn:'Return',typeRepair:'Repair',typeComplaint:'Complaint',typeExchange:'Exchange',
+  noOrders:'No orders yet.',noInv:'No inventory yet.',noAds:'No ad records.',noPur:'No purchase records.',noCust:'No customers yet.',noAF:'No after-sales records.',noData:'No data yet.',
+  afuph:'Click to upload images (return/damage proof)',
+  uph:'Click or drag to upload',
+  prodInfo:'Product Info',prodName:'Product Name *',prodQty:'Qty',prodPrice:'Unit Price (RM)',
+  orFromInv:'Or select from inventory (optional)',
+  secLblProdImg:'Product Images',secLblAfImg:'After-Sales Images (optional)',
+  selCust:'-- Select Customer --',selNewCust:'-- Select or New Customer --',
+  custN:'Customer Name *',custWA:'WhatsApp Number',custAddr:'Address (Optional)',custNote:'Notes',
+  afType:'Type',afProd:'Product',afDesc:'Issue Description',afRef:'Refund Amount (RM)',afStatus:'Status',afDate:'Date',afCust:'Customer',
+  totalRev:'Total Revenue',myPerf:'My Performance',myOrd:'My Orders',myRev:'Completed Revenue',myPend:'Pending',totalAds:'Total Ads',totalPur:'Total Purchase Cost',netPft:'Net Profit',totalOrd:'Total Orders',
+  pendOrd:'Pending',doneOrd:'Completed',totalCust:'Total Customers',pendAF:'Open After-Sales',lowStock:'Low Stock',
+  staffStats:'Staff Stats',staffName:'Staff',staffOrd:'Orders',staffRev:'Revenue',staffPend:'Pending',staffDone:'Done',
+  monthlyProfit:'Net Profit',monthRev:'Revenue',monthPur:'Purchase Cost',monthAds:'Ad Spend',monthShip:'Shipping',monthOrd:'Orders',
+  noMonthData:'No data yet. Add orders and purchase records first.',
+  addUserLbl:'Add New Account',currentUsers:'Current Accounts',otpSetup:'Boss OTP Settings',otpDesc:'Set a one-time password. Auto-expires after use.',otpSaved:'OTP saved ✓',
+  fst:'Status',fbalst:'Balance Status',fstaff:'Sales Staff',
+  opSelf:'-- Self --',opPend:'Pending',opDone:'Completed',opUnpaid:'Balance Unpaid',opPaid:'Balance Paid',
+  addrToggle:'+ Add Delivery Address',addrHide:'- Hide Address',addrOpt:'Optional',
+  addrLbl:'Address',cityLbl:'City',postLbl:'Postcode',stateLbl:'State',
+  addrNote:'All fields are Optional',
+  waMatched:'Matched',waNew:'New customer, will be added to CRM on submit',
+  depSub:'Subtotal',depDisc:'Discount',depFinal:'Final',depDep:'Deposit',depBal:'Balance',
+  balUnpaid:'Balance Unpaid',balPaid:'Balance Paid',
+  ordAmt:'Amount (click to edit)',ordDisc:'Discount (click to edit)',
+  notesSend:'Send',notesEmpty:'No notes yet. Add the first one!',
+  depMgr:'Deposit / Balance Management',depAdj:'Adjust Deposit (RM)',depBalSt:'Balance Status',depNote:'Notes (optional)',
+  pwChange:'Change My Password',pwOld:'Current Password',pwNew:'New Password (min 6)',pwConfirm:'Confirm Password',pwBtn:'Change Password',
+  addAccLbl:'Add New Staff Account',curAccLbl:'Current Accounts',otpLbl:'Boss OTP Settings',otpDesc:'One-time password, expires after use.',otpLblInp:'Set OTP (4-8 digits)',otpBtn:'Save OTP',
+  fst:'Status',fbalst:'Balance Status',fstaff:'Sales Staff',opSelf:'-- Self --',
+  opPend:'Pending',opDone:'Completed',opUnpaid:'Balance Unpaid',opPaid:'Balance Paid',
+  addrToggle:'+ Add Delivery Address',addrHide:'- Hide Address',addrOpt:'Optional',
+  ordAmt:'Amount (click to edit)',ordDisc:'Discount (click to edit)',
+  notesSend:'Send',depMgr:'Deposit / Balance',
+  toastOrdAdd:'Order added ✓',toastInvAdd:'Product added ✓',toastAdsAdd:'Added ✓',toastPurAdd:'Purchase recorded ✓',toastCustAdd:'Customer added ✓',toastAFAdd:'After-sales record added ✓',
+  toastUpd:'Updated ✓',toastDel:'Deleted ✓',toastExp:'Excel exported ✓',toastWAExp:'Numbers copied to clipboard ✓',
+  toastNoPD:'You can only delete your own records',toastNoPI:'Only boss can delete',
+  errCust:'Please enter customer name',errProd:'Please enter a product name or select from inventory',errCRM:'Please enter customer name',errAFCust:'Please select a customer',errUser:'Please fill in username and password (min 6 chars)',errOTP:'Wrong OTP or already used',errPur:'Please fill in product name and quantity',
+  delBtn:'Del',adjBtn:'Update',waBtn:'',
+  date:'Date',customer:'Customer',product:'Product',image:'Images',revenue:'Revenue',shipping:'Shipping',status:'Status',by:'By',notify:'Notify',
+  invImg:'Image',invProd:'Product',invStock:'Stock',invAlert:'Alert',invCost:'Cost',invPrice:'Price',invProfit:'Profit/Unit',invStatus:'Status',
+  adsDate:'Date',adsPlatform:'Platform',adsCost:'Ad Cost',adsOrders:'Orders',adsNote:'Notes',
+  purDate:'Date',purProd:'Product',purQty:'Qty',purCost:'Unit Cost',purTotal:'Total Cost',purSupp:'Supplier',purNote:'Notes',
+  afDate2:'Date',afCust2:'Customer',afType2:'Type',afProd2:'Product',afDesc2:'Description',afRef2:'Refund',afStatus2:'Status',
+  shStaff:'Staff',shOrd:'Orders',shRev:'Revenue',shPend:'Pending',shDone:'Done',
+  custOrd:'Orders',custRev:'Total Spent',custLast:'Last order',custProds:'Bought',custNotes:'',
+  noInvForSel:'No inventory products yet',
+}};
+function t(k){return TX[lang][k]||k;}
+
+// ── LANG APPLY ───────────────────────────────────────────────
+const IDMAP={
+  'z-lsub':'lsub','z-uname':'uname','z-pass':'pass','z-lbtn':'lbtn','z-lo':'lo',
+  'n-ord':'nOrd','n-inv':'nInv','n-ads':'nAds','n-pur':'nPur','n-pft':'nPft','n-crm':'nCrm','n-af':'nAf','n-ov':'nOv','n-usr':'nUsr',
+  'mn-ord':'nOrd','mn-inv':'nInv','mn-ads':'nAds','mn-pur':'nPur','mn-pft':'nPft','mn-crm':'nCrm','mn-af':'nAf','mn-ov':'nOv',
+  'z-ordn':'ordn','z-ordsub':'ordsub','z-invn':'invn','z-invsub':'invsub',
+  'z-adsn':'adsn','z-adssub':'adssub','z-purn':'purn','z-pursub':'pursub',
+  'z-pftn':'pftn','z-pftsub':'pftsub','z-crmn':'crmn','z-crmsub':'crmsub',
+  'z-afn':'afn','z-afsub':'afsub','z-ovn':'ovn','z-usrn':'usrn','z-usrsub':'usrsub',
+  'z-afuph':'afuph',
+  'z-fst':'fst','z-fbalst':'fbalst','z-fstaff':'fstaff','z-fn':'fn',
+  'z-fpn':'fpn','z-fst2':'fst2','z-fms':'fms','z-fco':'fco','z-fsp':'fsp','z-fpi':'fpi',
+  'z-pufd':'date','z-pupn':'fpn','z-puq':'fq','z-puc':'unitCost','z-put':'totalCost2','z-pus':'supplier','z-pux':'fn',
+  'z-afd':'date','z-afa':'adsCost','z-afr':'adsOrd','z-afn':'fn',
+  'z-cn':'custN','z-cwa':'custWA','z-caddr':'custAddr','z-cnote':'fn',
+  'z-affd':'date','z-aftype':'afType','z-afprod':'afProd','z-afref':'afRef','z-afdesc':'afDesc',
+  'z-oaddr':'addrLbl','z-ocity':'cityLbl','z-opost':'postLbl','z-ostate':'stateLbl',
+  'z-nuname':'nuName','z-nupass':'nuPass',
+  'z-pwold':'pwOld','z-pwnew':'pwNew','z-pwcfm':'pwConfirm',
+  'z-prev':'frev','z-pcog':'fcog','z-pad':'fad','z-poth':'foth',
+  'z-cpur':'fpu','z-cpack':'fpk','z-cship':'fsu','z-ccomm':'fco2','z-cad':'fau','z-ctp':'ftp',
+  'op-p':'opPend','op-d':'opDone','op-up':'opUnpaid','op-pd':'opPaid','op-self':'opSelf',
+  'z-otr':'totalRev','z-ota':'totalAds','z-opur':'totalPur','z-opft':'netPft',
+  'z-myp':'myPerf','z-myord':'myOrd','z-myrev':'myRev','z-mypend':'myPend',
+  'z-oto':'totalOrd','z-otp':'pendOrd','z-otd':'doneOrd','z-ocust':'totalCust','z-oaf':'pendAF','z-ols':'lowStock',
+};
+function applyL(){
+  const hint=document.getElementById('z-hint');if(hint)hint.innerHTML=t('hint');
+  Object.entries(IDMAP).forEach(([id,k])=>{const el=document.getElementById(id);if(el)el.textContent=t(k);});
+  // Update placeholders
+  const srch=document.getElementById('crm-srch');if(srch)srch.placeholder=t('searchCust');
+  // Update addr toggle
+  const atBtn=document.getElementById('addr-toggle-btn');
+  if(atBtn&&atBtn.textContent.includes('+'))atBtn.innerHTML=t('addrToggle')+` <span style="font-size:10px;margin-left:4px;background:var(--s2);padding:1px 6px;border-radius:6px;color:var(--t3);">${t('addrOpt')}</span>`;
+  // Update chat send button
+  const sendBtn=document.querySelector('#notes-modal .bta');
+  if(sendBtn)sendBtn.textContent=t('notesSend');
+  // Update order form selects
+  const oSt=document.getElementById('o-st');
+  if(oSt)oSt.innerHTML=`<option value="pending">${t('opPend')}</option><option value="done">${t('opDone')}</option>`;
+  const oBal=document.getElementById('o-bal-st');
+  if(oBal)oBal.innerHTML=`<option value="unpaid">${t('opUnpaid')}</option><option value="paid">${t('opPaid')}</option>`;
+  // Update deposit modal selects
+  const dmBal=document.getElementById('dm-bal-st');
+  if(dmBal)dmBal.innerHTML=`<option value="unpaid">${t('opUnpaid')}</option><option value="paid">${t('opPaid')}</option>`;
+  // Repopulate staff select with new lang
+  fillStaffSelect();
+  const osrch=document.getElementById('osrch');if(osrch)osrch.placeholder=t('searchOrd');
+  const pname=document.getElementById('o-prod-name');if(pname)pname.placeholder=t('prodName').replace(' *','');
+  // Update select options
+  const afType=document.getElementById('af-type');
+  if(afType)afType.innerHTML=`<option value="return">${t('typeReturn')}</option><option value="repair">${t('typeRepair')}</option><option value="complaint">${t('typeComplaint')}</option><option value="exchange">${t('typeExchange')}</option>`;
+  const afSt=document.getElementById('af-st');
+  if(afSt)afSt.innerHTML=`<option value="open">${t('statusOpen')}</option><option value="processing">${t('statusProc')}</option><option value="done">${t('statusDone')}</option>`;
+  const oSt2=document.getElementById('o-st');
+  if(oSt2)oSt2.innerHTML=`<option value="pending">${t('statusPend')}</option><option value="done">${t('statusDone')}</option>`;
+  // Update empty states
+  const empMap={'oe':'noOrders','ie':'noInv','ae':'noAds','pe':'noPur','afe':'noAF','se':'noData'};
+  Object.entries(empMap).forEach(([id,k])=>{const el2=document.getElementById(id);if(el2)el2.textContent=t(k);});
+  uth();
+  if(cu){
+    const un=document.getElementById('uname');if(un)un.textContent=uName(cu.u);
+    const rp=document.getElementById('rpill');if(rp){rp.textContent=cu.r==='boss'?t('boss'):t('staff');rp.className='rpill '+(cu.r==='boss'?'boss':'staff');}
+  }
+}
+function sl(l,btn,ctx){
+  lang=l;
+  document.querySelectorAll('.lbtn').forEach(b=>b.classList.toggle('on',b.textContent.trim()===(l==='zh'?'中文':'English')));
+  ['zh','en'].forEach(c=>{const e=document.getElementById('tl-'+c);if(e)e.classList.toggle('on',c===l);});
+  applyL();rord();rinv();rads();rpur();rCRM();rAF();rUsers();rMonthProfit();fillStaffSelect();
+}
+function uth(){
+  const ib=cu?.r==='boss',bc=ib?'':'display:none';
+  const oh=document.getElementById('oh');
+  if(oh)oh.innerHTML=`<tr><th>${t('date')}</th><th>${t('customer')}</th><th>${t('product')}</th><th>${t('image')}</th><th>${t('ordAmt')}</th><th>${t('ordDisc')}</th><th>${t('shipping')}</th><th>${t('status')}</th><th>${t('by')}</th><th>${t('notify')}</th><th>${lang==='zh'?'订金/尾款':'Deposit/Balance'}</th><th></th></tr>`;
+  const ih=document.getElementById('ih');
+  if(ih)ih.innerHTML=`<tr><th>${t('invImg')}</th><th>${t('invProd')}</th><th>SKU</th><th>${t('invStock')}</th><th>${t('invAlert')}</th><th style="${bc}">${t('invCost')}</th><th>${t('invPrice')}</th><th style="${bc}">${t('invProfit')}</th><th>${t('invStatus')}</th><th></th></tr>`;
+  const ah=document.getElementById('ah');
+  if(ah)ah.innerHTML=`<tr><th>${t('adsDate')}</th><th>${t('adsPlatform')}</th><th>${t('adsCost')}</th><th>${t('adsOrders')}</th><th>${t('adsNote')}</th><th></th></tr>`;
+  const ph=document.getElementById('ph');
+  if(ph)ph.innerHTML=`<tr><th>${t('purDate')}</th><th>${t('purProd')}</th><th>${t('purQty')}</th><th>${t('purCost')}</th><th>${t('purTotal')}</th><th>${t('purSupp')}</th><th>${t('purNote')}</th><th></th></tr>`;
+  const afh=document.getElementById('afh');
+  if(afh)afh.innerHTML=`<tr><th>${t('afDate2')}</th><th>${t('afCust2')}</th><th>${t('afType2')}</th><th>${t('afProd2')}</th><th>${t('afDesc2')}</th><th>${t('afRef2')}</th><th>${t('afStatus2')}</th><th>${t('image')}</th><th></th></tr>`;
+  const sh=document.getElementById('sh2');
+  if(sh)sh.innerHTML=`<tr><th>${t('shStaff')}</th><th>${t('shOrd')}</th><th>${t('shRev')}</th><th>${t('shPend')}</th><th>${t('shDone')}</th></tr>`;
+}
+
+// ── AUTH ─────────────────────────────────────────────────────
+function getAllU(){
+  const all={...DEF_USERS,...users};
+  Object.keys(deletedUsers).forEach(k=>{delete all[k];});
+  return all;
+}
+function uName(u){
+  const all=getAllU();
+  if(all[u]?.displayName)return all[u].displayName;
+  const def={boss:'老板',admin1:'Admin',staff1:'员工A',staff2:'员工B'};
+  return def[u]||u;
+}
+function isBoss(){return cu?.r==='boss';}
+function isAdmin(){return cu?.r==='admin';}
+function isStaff(){return cu?.r==='staff';}
+function isBossOrAdmin(){return cu?.r==='boss'||cu?.r==='admin';}
+function login(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value;
+  const e=document.getElementById('le');
+  const all=getAllU();
+  if(all[u]&&all[u].pass===p){cu={u,r:all[u].role};e.style.display='none';enterApp();}
+  else{e.textContent=lang==='zh'?'用户名或密码错误':'Invalid credentials';e.style.display='block';}
+}
+function showOTP(){const s=document.getElementById('otp-sec');s.style.display=s.style.display==='none'?'block':'none';}
+function loginOTP(){
+  const code=document.getElementById('otp-in').value.trim();if(!code)return;
+  const check=(data)=>{
+    if(data&&data.code===code&&data.active){
+      if(fb&&window._db)window._set(window._ref(window._db,'otp'),{...data,active:false});
+      else localStorage.setItem('biz_otp',JSON.stringify({...data,active:false}));
+      cu={u:'boss',r:'boss'};enterApp();
+    }else toast(t('errOTP'),'e');
+  };
+  if(fb&&window._db)window._onValue(window._ref(window._db,'otp'),s=>{check(s.val());},{onlyOnce:true});
+  else{const d=localStorage.getItem('biz_otp');check(d?JSON.parse(d):null);}
+}
+
+
+function enterApp(){
+  document.getElementById('ln').style.display='none';
+  document.getElementById('ap').style.display='block';
+  if(!fb)document.getElementById('cfg-ban').style.display='block';
+  const ib=isBoss(),ia=isAdmin(),is=isStaff();
+  document.getElementById('uname').textContent=uName(cu.u);
+  const rp=document.getElementById('rpill');
+  rp.textContent=ib?(lang==='zh'?'老板':'Boss'):ia?'Admin':(lang==='zh'?'员工':'Staff');
+  rp.className='rpill '+(ib?'boss':ia?'admin':'staff');
+  document.getElementById('udot').className='udot '+(ib?'boss':ia?'admin':'staff');
+  // boss-only: profit, cost, purchase, accounts
+  document.querySelectorAll('.bo').forEach(e=>e.style.display=ib?'':'none');
+  // boss+admin: ads, crm, overview full, delete inventory
+  document.querySelectorAll('.ba').forEach(e=>e.style.display=isBossOrAdmin()?'':'none');
+  // Explicitly control overview grids for admin
+  const ovBoGrid=document.getElementById('ov-bo-grid');
+  if(ovBoGrid)ovBoGrid.style.display=ib?'grid':'none';
+  const ovBaGrid=document.getElementById('ov-ba-grid');
+  if(ovBaGrid)ovBaGrid.style.display=isBossOrAdmin()?'grid':'none';
+  // cost hidden from staff+admin
+  document.querySelectorAll('.bc').forEach(e=>e.style.display=ib?'':'none');
+  document.querySelectorAll('.bf').forEach(e=>e.style.display=ib?'':'none');
+  // staff-only visible
+  document.querySelectorAll('.bs').forEach(e=>e.style.display=is?'':'none');
+  document.getElementById('o-d').valueAsDate=new Date();
+  document.getElementById('a-d').valueAsDate=new Date();
+  document.getElementById('pu-d').valueAsDate=new Date();
+  document.getElementById('af-d').valueAsDate=new Date();
+  // Show/hide boss-only role options in addUser
+  document.querySelectorAll('.bo-only-opt').forEach(e=>e.style.display=isBoss()?'':'none');
+  applyL();rord();rinv();rads();rpur();rCRM();rAF();rUsers();fillCustSelects();fillStaffSelect();rProdSelect();rMonthProfit();populateMonthSelector();
+}
+function logout(){
+  cu=null;
+  document.getElementById('ln').style.display='flex';
+  document.getElementById('ap').style.display='none';
+  document.getElementById('lu').value='';document.getElementById('lp').value='';
+}
+function sp(name,btn){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ntab,.mnb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+name).classList.add('on');
+  if(btn)btn.classList.add('on');
+  document.querySelectorAll(`[data-pg="${name}"]`).forEach(b=>b.classList.add('on'));
+  if(name==='ov')rov();
+  if(name==='pft')rMonthProfit();
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+function toast(msg,type='s'){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast on '+type;
+  setTimeout(()=>el.className='toast',3000);
+}
+
+// ── IMAGES ──────────────────────────────────────────────────
+function himg(inp){Array.from(inp.files).forEach(f=>{const r=new FileReader();r.onload=e=>{pimgs.push({d:e.target.result,n:f.name});rp();};r.readAsDataURL(f);});inp.value='';}
+function rp(){document.getElementById('prevs').innerHTML=pimgs.map((img,i)=>`<div><div class="pthumb"><img src="${img.d}" onclick="olb('${esc(img.d)}')"/><button class="prm" onclick="pimgs.splice(${i},1);rp()">✕</button></div><div class="pname">${img.n}</div></div>`).join('');}
+function hiimg(inp){const f=inp.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{iimg={d:e.target.result,n:f.name};document.getElementById('iprevs').innerHTML=`<div><div class="pthumb"><img src="${e.target.result}" onclick="olb('${esc(e.target.result)}')"/><button class="prm" onclick="iimg=null;document.getElementById('iprevs').innerHTML=''">✕</button></div><div class="pname">${f.name}</div></div>`;};r.readAsDataURL(f);}
+function olb(src){document.getElementById('lbimg').src=src;document.getElementById('lb').classList.add('on');}
+function clb(){document.getElementById('lb').classList.remove('on');}
+
+// ── PRODUCT SELECT ────────────────────────────────────────────
+function rProdSelect(){
+  const list=document.getElementById('prod-select-list');if(!list)return;
+  const rows=Object.entries(inv);
+  if(!rows.length){list.innerHTML=`<div style="color:var(--t3);font-size:13px;padding:8px;">${t('noInvForSel')}</div>`;return;}
+  list.innerHTML=rows.map(([k,item])=>`
+    <div class="prod-item ${selProds[k]?'sel':''}" id="pi-${k}" onclick="toggleProd('${k}')">
+      <div style="display:flex;align-items:center;gap:8px;flex:1;">
+        ${item.img?`<img src="${item.img.d}" style="width:32px;height:32px;border-radius:6px;object-fit:cover;">`:''}
+        <div>
+          <div style="font-weight:600;font-size:13px;">${item.n}</div>
+          <div style="font-size:11px;color:var(--t2);">RM ${(item.p||0).toFixed(2)} · 库存: ${item.q||0}</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;" onclick="event.stopPropagation()">
+        <span style="font-size:12px;color:var(--t2);">数量</span>
+        <input class="prod-qty-input" type="number" id="pq-${k}" value="${selProds[k]||1}" min="1" 
+          oninput="if(selProds['${k}'])selProds['${k}']=parseInt(this.value)||1"
+          style="${selProds[k]?'':'display:none'}"/>
+      </div>
+    </div>`).join('');
+}
+function toggleProd(k){
+  if(selProds[k]){delete selProds[k];}
+  else{selProds[k]=1;}
+  rProdSelect();
+}
+
+// ── CUSTOMERS ─────────────────────────────────────────────────
+function addCust(){
+  const n=document.getElementById('crm-n').value.trim();
+  const wa=document.getElementById('crm-wa').value.trim();
+  const addr=document.getElementById('crm-addr').value.trim();
+  const note=document.getElementById('crm-note').value.trim();
+  if(!n){toast(t('errCRM'),'e');return;}
+  dbp('customers',{n,wa,addr,note,ts:Date.now()}).then(()=>{
+    ['crm-n','crm-wa','crm-addr','crm-note'].forEach(id=>document.getElementById(id).value='');
+    toast(t('toastCustAdd'));if(!fb){rCRM();fillCustSelects();}
+  });
+}
+function delCust(k){dbr('customers/'+k);toast(t('toastDel'));}
+function fillStaffSelect(){
+  const sel=document.getElementById('o-staff');if(!sel)return;
+  if(!isBossOrAdmin()){sel.closest('.ba').style.display='none';return;}
+  sel.closest('.ba').style.display='';
+  const allU={...DEF_USERS,...users};
+  const selfOpt=`<option value="">${lang==='zh'?'-- 自己录入 --':'-- Self --'}</option>`;
+  const opts=Object.entries(allU).map(([k,u])=>`<option value="${k}" ${k===cu.u?'selected':''}>${u.displayName||k} (${u.role==='boss'?t('boss'):u.role==='admin'?'Admin':t('staff')})</option>`).join('');
+  sel.innerHTML=selfOpt+opts;
+}
+
+function fillCustSelects(){
+  const rows=Object.entries(customers).sort((a,b)=>a[1].n?.localeCompare(b[1].n||''));
+  const opts='<option value="">-- 选择客户 --</option>'+rows.map(([k,c])=>`<option value="${k}">${c.n}${c.wa?' ('+c.wa+')':''}</option>`).join('');
+  ['o-cust','af-cust'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
+}
+function autofillWA(){
+  const k=document.getElementById('o-cust').value;
+  if(k&&customers[k]){
+    document.getElementById('o-wa').value=customers[k].wa||'';
+    document.getElementById('o-c').value=customers[k].n||'';
+  }
+}
+function rCRM(){
+  const list=document.getElementById('crm-list');if(!list)return;
+  const srch=(document.getElementById('crm-srch')?.value||'').toLowerCase();
+  let rows=Object.entries(customers).sort((a,b)=>b[1].ts-a[1].ts);
+  if(srch)rows=rows.filter(([,c])=>(c.n||'').toLowerCase().includes(srch)||(c.wa||'').includes(srch));
+  if(!rows.length){list.innerHTML=`<div class="empty">${t('noCust')}</div>`;return;}
+  list.innerHTML=rows.map(([k,c])=>{
+    const custOrders=Object.values(orders).filter(o=>o.custKey===k||o.c===c.n);
+    const totalRev=custOrders.reduce((s,o)=>s+(o.q||0)*(o.u||0),0);
+    const lastOrder=custOrders.length?custOrders.sort((a,b)=>b.ts-a.ts)[0]:null;
+    const prods=[...new Set(custOrders.flatMap(o=>o.prods?o.prods.map(p=>p.name):[]))];
+    return`<div class="cust-card" onclick="showCustDetail('${k}')">
+      <div class="cust-header">
+        <div class="avatar">${(c.n||'?').charAt(0).toUpperCase()}</div>
+        <div style="flex:1">
+          <div style="font-weight:700;font-size:14px;">${c.n||''}</div>
+          <div style="font-size:12px;color:var(--t2);">${c.wa?' '+c.wa:''} ${c.addr?'·  '+c.addr:''}</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          ${c.wa?`<button class="wa-btn" onclick="event.stopPropagation();window.open('https://wa.me/${c.wa.replace(/[^0-9]/g,'')}','_blank')"> WA</button>`:''}
+          <button class="btn bts" onclick="event.stopPropagation();openEditCust('${k}')" style="border-color:var(--info);color:var(--info);">编辑</button>
+          <button class="btn bts btd" onclick="event.stopPropagation();delCust('${k}')">删除</button>
+        </div>
+      </div>
+      <div class="cust-stats">
+        <span class="cstat" style="color:var(--acc);">订单: ${custOrders.length} 笔</span>
+        <span class="cstat" style="color:var(--grn);">总消费: ${fmt(totalRev)}</span>
+        ${lastOrder?`<span class="cstat" style="color:var(--t2);">最近: ${lastOrder.dt||'—'}</span>`:''}
+        ${prods.length?`<span class="cstat" style="color:var(--info);">购买过: ${prods.slice(0,3).join(', ')}${prods.length>3?'...':''}</span>`:''}
+      </div>
+      ${(c.addr||c.addrFull)?`<div style="background:var(--s2);border-radius:var(--rs);padding:5px 10px;font-size:12px;color:var(--t2);margin-top:6px;display:flex;gap:6px;align-items:flex-start;"><span style="flex-shrink:0;font-size:13px;">&#128205;</span><span>${c.addr||c.addrFull||''}</span></div>`:'<div style="font-size:11px;color:var(--t3);margin-top:6px;">&#128205; 未填写地址</div>'}
+      ${c.note?`<div style="font-size:12px;color:var(--t2);margin-top:4px;"> ${c.note}</div>`:''}
+    </div>`;
+  }).join('');
+}
+function showCustDetail(k){
+  const c=customers[k];if(!c)return;
+  const custOrders=Object.values(orders).filter(o=>o.custKey===k||o.c===c.n).sort((a,b)=>b.ts-a.ts);
+  const info=custOrders.map(o=>`• ${o.dt} — ${fmt((o.q||0)*(o.u||0))} — ${o.st==='done'?'✅ 完成':'⏳ 待完成'}${o.prods?' ('+o.prods.map(p=>p.name).join(', ')+')':''}`).join('\n');
+  alert(`客户: ${c.n}\nWhatsApp: ${c.wa||'—'}\n地址: ${c.addr||'—'}\n备注: ${c.note||'—'}\n\n购买记录:\n${info||'暂无订单'}`);
+}
+
+// ── ORDERS ───────────────────────────────────────────────────
+function addOrd(){
+  const dt=document.getElementById('o-d').value;
+  const custKey=document.getElementById('o-cust').value;
+  const cName=document.getElementById('o-c').value.trim()||(custKey&&customers[custKey]?customers[custKey].n:'');
+  const wa=document.getElementById('o-wa').value.trim();
+  const sh=parseFloat(document.getElementById('o-sh').value)||0;
+  const st=document.getElementById('o-st').value;
+  const n=document.getElementById('o-n').value.trim();
+  // Build product list: manual input first, then inventory selections
+  let prods=[];
+  const manualName=document.getElementById('o-prod-name').value.trim();
+  const manualQty=parseInt(document.getElementById('o-prod-qty').value)||1;
+  const manualPrice=parseFloat(document.getElementById('o-prod-price').value)||0;
+  if(manualName){prods.push({name:manualName,price:manualPrice,qty:manualQty});}
+  // Add inventory selections
+  const invProds=Object.entries(selProds).map(([k,qty])=>({key:k,name:inv[k]?.n||'',price:inv[k]?.p||0,qty}));
+  prods=[...prods,...invProds];
+  if(!cName&&!custKey){toast(t('errCust'),'e');return;}
+  if(!prods.length){toast(t('errProd'),'e');return;}
+  const dep=parseFloat(document.getElementById('o-dep')?.value)||0;
+  const disc=parseFloat(document.getElementById('o-disc')?.value)||0;
+  const balSt=document.getElementById('o-bal-st')?.value||'unpaid';
+  const subAmt=prods.reduce((s,p)=>s+p.price*p.qty,0)+(sh||0);
+  const totalAmt=Math.max(0,subAmt-disc);
+  const balance=Math.max(0,totalAmt-dep);
+  const doAdd=(resolvedCustKey)=>{
+    dbp('orders',{dt,c:cName,custKey:resolvedCustKey||'',wa,sh,st,n,prods,imgs:pimgs,dep,disc,balance,balSt,
+        addr:{street:document.getElementById('o-addr')?.value||'',city:document.getElementById('o-city')?.value||'',postcode:document.getElementById('o-post')?.value||'',state:document.getElementById('o-state')?.value||''},
+        by:(document.getElementById('o-staff')?.value||cu.u)||cu.u,ts:Date.now()}).then(()=>{
+      pimgs=[];rp();selProds={};rProdSelect();
+      ['o-c','o-wa','o-sh','o-n','o-prod-name','o-prod-qty','o-prod-price','o-dep','o-disc','o-addr','o-city','o-post','o-state'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+      const wmt=document.getElementById('wa-matched-tag');if(wmt)wmt.style.display='none';
+      const aft=document.getElementById('auto-fill-tag');if(aft)aft.style.display='none';
+      const waInp=document.getElementById('o-wa');if(waInp)waInp.style.borderColor='';
+      document.getElementById('order-addr-sec').style.display='none';
+      document.getElementById('addr-toggle-btn').textContent='+ 添加送货地址 ';;
+      document.getElementById('o-prod-qty').value='1';
+      document.getElementById('o-cust').value='';document.getElementById('o-st').value='pending';
+      const bsel=document.getElementById('o-bal-st');if(bsel)bsel.value='unpaid';
+      const ds=document.getElementById('deposit-summary');if(ds)ds.style.display='none';
+      toast('订单已添加 ✓');if(!fb)rord();
+    });
+  };
+    if(!custKey&&cName&&wa){
+    dbp('customers',{n:cName,wa,addr:'',note:'',ts:Date.now()}).then(r=>{doAdd(r.key);});
+  }else{doAdd(custKey);}
+}
+function updSt(k,v){dbu('orders/'+k,{st:v});toast(t('toastUpd'));}
+function delOrd(k){
+  const o=orders[k];if(!o)return;
+  if(!isBossOrAdmin()&&o.by!==cu.u){toast(t('toastNoPD'),'e');return;}
+  dbr('orders/'+k);toast(t('toastDel'));
+}
+function filt(f,btn){of=f;document.querySelectorAll('.fib').forEach(b=>b.classList.remove('on'));btn.classList.add('on');rord();}
+function clrDate(){document.getElementById('d-from').value='';document.getElementById('d-to').value='';rord();}
+function rord(){
+  const tb=document.getElementById('otb'),em=document.getElementById('oe');
+  em.textContent='暂无订单';
+  const srch=(document.getElementById('osrch')?.value||'').toLowerCase();
+  const df=document.getElementById('d-from')?.value,dt2=document.getElementById('d-to')?.value;
+  let rows=Object.entries(orders).sort((a,b)=>b[1].ts-a[1].ts);
+  if(of!=='all')rows=rows.filter(([,o])=>o.st===of);
+  if(srch)rows=rows.filter(([,o])=>(o.c||'').toLowerCase().includes(srch)||(o.n||'').toLowerCase().includes(srch));
+  if(df)rows=rows.filter(([,o])=>o.dt>=df);
+  if(dt2)rows=rows.filter(([,o])=>o.dt<=dt2);
+  if(!rows.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  const canD=cu.r==='boss';
+  tb.innerHTML=rows.map(([k,o])=>{
+    const rev=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)||(o.q||0)*(o.u||0);
+    const imgs=o.imgs||[];
+    const ih=imgs.length?`<div class="oimgs">${imgs.map(img=>`<img class="othumb" src="${img.d}" title="${img.n}" onclick="olb('${esc(img.d)}')"/>`).join('')}</div>`:'—';
+    const prodTxt=o.prods?.length?o.prods.map(p=>`${p.name} x${p.qty}`).join(', '):'—';
+    const sc=o.st==='done'?'done':'pending';
+    const waBtn=o.wa?`<button class="wa-btn" onclick="sendWA('${o.wa}','${esc(o.c||'')}',${rev.toFixed(2)})"></button>`:'—';
+    return`<tr>
+<td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2)">${o.dt||''}</td>
+<td>
+  <b>${o.c||''}</b>
+  ${o.n?`<div style="font-size:11px;color:var(--t2);margin-top:1px;">${o.n}</div>`:''}
+  ${o.addr&&(o.addr.street||o.addr.city)?`<div style="font-size:10px;color:var(--t3);margin-top:2px;">&#128205; ${[o.addr.street,o.addr.city,o.addr.postcode,o.addr.state].filter(Boolean).join(', ')}</div>`:''}
+</td>
+<td style="font-size:12px;max-width:150px;white-space:normal;">${prodTxt}</td>
+<td>${ih}</td>
+<td>
+  <div id="cell-amt-${k}" onclick="startInlineEdit('${k}','amt')"
+    style="cursor:pointer;font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--grn);padding:2px 5px;border-radius:4px;border:0.5px dashed transparent;display:inline-block;"
+    onmouseover="this.style.background='rgba(45,106,79,.08)';this.style.borderColor='var(--acc)'"
+    onmouseout="this.style.background='';this.style.borderColor='transparent'">
+    ${(o.disc||0)>0?`<div style="text-decoration:line-through;font-size:10px;color:var(--t2);line-height:1.2;">RM ${getOrdSub(o).toFixed(2)}</div>`:''}
+    RM ${rev.toFixed(2)}
+    ${(o.disc||0)>0?`<span style="font-size:10px;background:var(--red-dim);color:var(--red);border-radius:3px;padding:0 3px;margin-left:2px;">-RM${(o.disc||0).toFixed(2)}</span>`:''}
+  </div>
+</td>
+<td>
+  <div id="cell-disc-${k}" onclick="startInlineEdit('${k}','disc')"
+    style="cursor:pointer;font-family:'JetBrains Mono',monospace;color:var(--red);padding:2px 5px;border-radius:4px;border:0.5px dashed transparent;display:inline-block;"
+    onmouseover="this.style.background='rgba(193,18,31,.06)';this.style.borderColor='var(--red)'"
+    onmouseout="this.style.background='';this.style.borderColor='transparent'">
+    ${(o.disc||0)>0?'- RM '+(o.disc).toFixed(2):'<span style="color:var(--t3);font-size:11px;">+ 折扣</span>'}
+  </div>
+</td>
+<td style="font-family:'JetBrains Mono',monospace">${(o.sh||0)>0?'RM '+(o.sh).toFixed(2):'—'}</td>
+<td><select class="ssel ${sc}" onchange="updSt('${k}',this.value)" style="color:var(--${sc==='done'?'grn':'warn'})">
+  <option value="pending"${o.st==='pending'?' selected':''}>待完成</option>
+  <option value="done"${o.st==='done'?' selected':''}>已完成</option>
+</select></td>
+<td><span class="bdg ${o.by==='boss'?'b-boss':'b-staff'}">${uName(o.by||'')}</span></td>
+<td>${waBtn}</td>
+<td style="white-space:nowrap;">
+  ${(o.dep||0)>0?`<div style="font-size:11px;margin-bottom:3px;"><span style="color:var(--t2)">订金:</span> <span style="font-family:'JetBrains Mono',monospace;color:var(--grn);font-weight:600">RM ${(o.dep||0).toFixed(2)}</span></div>
+  <div style="font-size:11px;"><span style="color:var(--t2)">尾款:</span> <span style="font-family:'JetBrains Mono',monospace;color:${o.balSt==='paid'?'var(--grn)':'var(--red)'};font-weight:600">RM ${(o.balance||0).toFixed(2)}</span>
+  <span class="bdg ${o.balSt==='paid'?'b-ok':'b-low'}" style="font-size:10px;margin-left:4px;">${o.balSt==='paid'?'已收':'未收'}</span></div>`:'—'}
+</td>
+<td style="white-space:nowrap;display:flex;gap:4px;flex-wrap:wrap;align-items:center;padding-top:12px;">
+  <button class="btn bts" onclick="openNotes('${k}')" style="font-size:11px;">
+    备注${(o.notes&&Object.keys(o.notes).length>0)?` (${Object.keys(o.notes).length})`:''}
+  </button>
+  ${(isBossOrAdmin()||o.by===cu.u)?`<button class="btn bts" onclick="openEditOrd('${k}')" style="font-size:11px;border-color:var(--info);color:var(--info);">编辑</button>`:''}
+  <button class="btn bts" onclick="openAppt('${k}')" style="font-size:11px;border-color:#7b2d8b;color:#7b2d8b;">
+    ${o.appt?'&#128197; '+(o.appt.st==='done'?'&#10003;':o.appt.st==='cancel'?'&#10005;':'&#9201;'):'&#128197; 预约'}
+  </button>
+  ${(o.dep!=null)?`<button class="btn bts btw" onclick="openDeposit('${k}')" style="font-size:11px;">订金</button>`:''}
+  ${(canD||o.by===cu.u)?`<button class="btn bts btd" onclick="delOrd('${k}')" style="font-size:11px;">删除</button>`:''}
+</td>
+</tr>`;
+  }).join('');
+}
+function sendWA(wa,name,rev){
+  const num=wa.replace(/[^0-9]/g,'');
+  const msg=lang==='zh'?`您好 ${name}！您的订单 RM${parseFloat(rev).toFixed(2)} 已完成。谢谢支持！`:`Hi ${name}! Your order RM${parseFloat(rev).toFixed(2)} is completed. Thank you! `;
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent(msg),'_blank');
+}
+
+// ── INVENTORY ────────────────────────────────────────────────
+function addInv(){
+  const n=document.getElementById('i-n').value.trim();
+  const s=document.getElementById('i-s').value.trim()||'—';
+  const q=parseInt(document.getElementById('i-q').value)||0;
+  const m=parseInt(document.getElementById('i-m').value)||10;
+  const co=cu.r==='boss'?(parseFloat(document.getElementById('i-c').value)||null):null;
+  const p=parseFloat(document.getElementById('i-p').value)||0;
+  if(!n){toast('请输入产品名称','e');return;}
+  dbp('inventory',{n,s,q,m,co,p,img:iimg,ts:Date.now()}).then(()=>{
+    iimg=null;document.getElementById('iprevs').innerHTML='';
+    ['i-n','i-s','i-q','i-m','i-c','i-p'].forEach(id=>{const e=document.getElementById(id);if(e)e.value='';});
+    toast(t('toastInvAdd'));if(!fb){rinv();rProdSelect();}
+  });
+}
+function delInv(k){if(!isBoss()){toast(t('toastNoPI'),'e');return;}dbr('inventory/'+k);toast(t('toastDel'));}
+function adjInv(k){if(!isBossOrAdmin()){toast(t('toastNoPI'),'e');return;}
+  const item=inv[k];if(!item)return;
+  const v=prompt(`调整库存（当前：${item.q}）`);if(v===null)return;
+  const n=parseInt(v);if(isNaN(n)){toast('请输入有效数字','e');return;}
+  dbu('inventory/'+k,{q:n});toast(t('toastUpd'));
+}
+function rinv(){
+  const tb=document.getElementById('itb'),em=document.getElementById('ie');
+  const ib=cu?.r==='boss',bc=ib?'':'display:none';
+  const rows=Object.entries(inv).sort((a,b)=>b[1].ts-a[1].ts);
+  if(!rows.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=rows.map(([k,item])=>{
+    const low=item.q<=item.m,zero=item.q===0;
+    const scr=zero?'b-low':low?'b-low':'b-ok';
+    const sl=zero?'无库存':low?'库存低':'正常';
+    const pu=item.co!=null?item.p-item.co:null;
+    const ih=item.img?`<img class="othumb" src="${item.img.d}" onclick="olb('${esc(item.img.d)}')" />`:'—';
+    const invAction=isBoss()?`<button class="btn bts btd" onclick="delInv('${k}')">${t('delBtn')}</button>`:isBossOrAdmin()?`<button class="btn bts" onclick="adjInv('${k}')">${t('adjBtn')}</button>`:'';
+    return`<tr><td>${ih}</td><td style="font-weight:600">${item.n}</td>
+<td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2)">${item.s}</td>
+<td>${item.q}</td><td style="color:var(--t2)">${item.m}</td>
+<td style="${bc}">${ib&&item.co!=null?fmt(item.co):'<span class="ch">••••</span>'}</td>
+<td style="font-family:'JetBrains Mono',monospace">${fmt(item.p)}</td>
+<td style="${bc};color:${pu>=0?'var(--grn)':'var(--red)'}">${ib&&pu!=null?fmt(pu):'<span class="ch">••••</span>'}</td>
+<td><span class="bdg ${scr}">${sl}</span></td>
+<td>${invAction}</td></tr>`;
+  }).join('');
+}
+
+// ── ADS ──────────────────────────────────────────────────────
+function addAds(){
+  const dt=document.getElementById('a-d').value;
+  const p=document.getElementById('a-p').value;
+  const a=parseFloat(document.getElementById('a-a').value)||0;
+  const r=parseInt(document.getElementById('a-r').value)||0;
+  const n=document.getElementById('a-n').value.trim();
+  dbp('adRecs',{dt,p,a,r,n,by:cu.u,ts:Date.now()}).then(()=>{
+    ['a-a','a-r','a-n'].forEach(id=>document.getElementById(id).value='');
+    toast(t('toastAdsAdd'));if(!fb)rads();
+  });
+}
+function delAd(k){if(!isBossOrAdmin())return;dbr('adRecs/'+k);toast(t('toastDel'));}
+function rads(){
+  const tb=document.getElementById('atb'),em=document.getElementById('ae');
+  const rows=Object.entries(adRecs).sort((a,b)=>b[1].ts-a[1].ts);
+  if(!rows.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=rows.map(([k,a])=>`<tr>
+<td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2)">${a.dt||''}</td>
+<td><span class="bdg b-info">${a.p||''}</span></td>
+<td style="color:var(--red);font-weight:700;font-family:'JetBrains Mono',monospace">RM ${(a.a||0).toFixed(2)}</td>
+<td>${a.r||0}</td><td style="color:var(--t2)">${a.n||'—'}</td>
+<td>${isBossOrAdmin()?`<button class="btn bts btd" onclick="delAd('${k}')">删除</button>`:''}</td></tr>`).join('');
+}
+
+// ── PURCHASE ─────────────────────────────────────────────────
+document.addEventListener('input',e=>{
+  if(e.target.id==='pu-q'||e.target.id==='pu-c'){
+    const q=parseFloat(document.getElementById('pu-q').value)||0;
+    const c=parseFloat(document.getElementById('pu-c').value)||0;
+    document.getElementById('pu-t').value=(q*c).toFixed(2);
+  }
+});
+function addPur(){
+  const dt=document.getElementById('pu-d').value;
+  const n=document.getElementById('pu-n').value.trim();
+  const q=parseInt(document.getElementById('pu-q').value)||0;
+  const c=parseFloat(document.getElementById('pu-c').value)||0;
+  const total=q*c;
+  const s=document.getElementById('pu-s').value.trim();
+  const x=document.getElementById('pu-x').value.trim();
+  if(!n||q===0){toast(t('errPur'),'e');return;}
+  dbp('purRecs',{dt,n,q,c,total,s,x,by:cu.u,ts:Date.now()}).then(()=>{
+    ['pu-n','pu-q','pu-c','pu-t','pu-s','pu-x'].forEach(id=>document.getElementById(id).value='');
+    toast(t('toastPurAdd'));if(!fb){rpur();rMonthProfit();}
+  });
+}
+function delPur(k){if(!isBoss())return;dbr('purRecs/'+k);toast(t('toastDel'));}
+function rpur(){
+  const tb=document.getElementById('ptb'),em=document.getElementById('pe');
+  em.textContent=lang==='zh'?'暂无进货记录':'No purchase records.';
+  const df=document.getElementById('pu-from')?.value;
+  const dt2=document.getElementById('pu-to')?.value;
+  const srch=(document.getElementById('pu-srch')?.value||'').toLowerCase();
+  let rows=Object.entries(purRecs).sort((a,b)=>b[1].ts-a[1].ts);
+  if(df)rows=rows.filter(([,p])=>p.dt>=df);
+  if(dt2)rows=rows.filter(([,p])=>p.dt<=dt2);
+  if(srch)rows=rows.filter(([,p])=>(p.n||'').toLowerCase().includes(srch)||(p.s||'').toLowerCase().includes(srch));
+  // Show total for filtered range
+  const totalFiltered=rows.reduce((s,[,p])=>s+(p.total||0),0);
+  if(rows.length){
+    const existing=document.getElementById('pur-total-lbl');
+    const lbl=existing||document.createElement('div');
+    lbl.id='pur-total-lbl';
+    lbl.style.cssText='font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px;padding:8px 12px;background:var(--red-dim);border-radius:var(--rs);';
+    lbl.textContent=(lang==='zh'?'筛选合计进货成本：':'Filtered Total Purchase Cost: ')+fmt(totalFiltered);
+    if(!existing){const panel=tb.closest('.panel');if(panel)panel.insertBefore(lbl,panel.firstChild);}
+  }else{const lbl=document.getElementById('pur-total-lbl');if(lbl)lbl.remove();}
+  if(!rows.length){tb.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  tb.innerHTML=rows.map(([k,p])=>`<tr>
+<td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2)">${p.dt||''}</td>
+<td style="font-weight:600">${p.n||''}</td>
+<td>${p.q||0}</td>
+<td style="font-family:'JetBrains Mono',monospace">${fmt(p.c||0)}</td>
+<td style="color:var(--red);font-weight:700;font-family:'JetBrains Mono',monospace">${fmt(p.total||0)}</td>
+<td style="color:var(--t2)">${p.s||'—'}</td>
+<td style="color:var(--t2)">${p.x||'—'}</td>
+<td>${isBoss()?`<button class="btn bts btd" onclick="delPur('${k}')">删除</button>`:''}</td></tr>`).join('');
+}
+
+// ── MONTHLY PROFIT ────────────────────────────────────────────
+function rMonthProfit(){
+  const container=document.getElementById('monthly-profit-cards');if(!container)return;
+  // Group by year-month
+  const months={};
+  Object.values(orders).forEach(o=>{
+    const ym=getYM(o.dt);if(!ym)return;
+    if(!months[ym])months[ym]={rev:0,ship:0,cnt:0,pend:0,done:0};
+    const rev=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)||(o.q||0)*(o.u||0);
+    months[ym].rev+=rev;months[ym].ship+=o.sh||0;months[ym].cnt++;
+    if(o.st==='done')months[ym].done++;else months[ym].pend++;
+  });
+  Object.values(adRecs).forEach(a=>{
+    const ym=getYM(a.dt);if(!ym)return;
+    if(!months[ym])months[ym]={rev:0,ship:0,cnt:0,pend:0,done:0,ads:0,pur:0};
+    months[ym].ads=(months[ym].ads||0)+(a.a||0);
+  });
+  Object.values(purRecs).forEach(p=>{
+    const ym=getYM(p.dt);if(!ym)return;
+    if(!months[ym])months[ym]={rev:0,ship:0,cnt:0,pend:0,done:0,ads:0,pur:0};
+    months[ym].pur=(months[ym].pur||0)+(p.total||0);
+  });
+  const sorted=Object.entries(months).sort((a,b)=>b[0].localeCompare(a[0])).slice(0,6);
+  if(!sorted.length){container.innerHTML=`<div class="empty">${t('noMonthData')}</div>`;return;}
+  container.innerHTML=sorted.map(([ym,m])=>{
+    const ads=m.ads||0,pur=m.pur||0;
+    const profit=m.rev-m.ship-ads-pur;
+    const [yr,mo]=ym.split('-');
+    const monthName=`${yr}年${parseInt(mo)}月`;
+    return`<div class="month-card">
+      <div class="month-title">${monthName}</div>
+      <div class="month-profit ${profit>=0?'pos':'neg'}">${fmt(profit)}</div>
+      <div style="font-size:11px;color:var(--t2);margin-bottom:8px;">净利润</div>
+      <div class="month-row"><span class="mk">总收入</span><span class="mv" style="color:var(--grn)">${fmt(m.rev)}</span></div>
+      <div class="month-row"><span class="mk">进货成本</span><span class="mv" style="color:var(--red)">- ${fmt(pur)}</span></div>
+      <div class="month-row"><span class="mk">广告费</span><span class="mv" style="color:var(--red)">- ${fmt(ads)}</span></div>
+      <div class="month-row"><span class="mk">运费</span><span class="mv" style="color:var(--red)">- ${fmt(m.ship)}</span></div>
+      <div class="month-row" style="margin-top:4px;padding-top:4px;border-top:1px solid var(--border);">
+        <span class="mk">订单数</span><span class="mv">${m.cnt} (✅${m.done} ⏳${m.pend})</span></div>
+    </div>`;
+  }).join('');
+}
+
+// ── PROFIT CALC ──────────────────────────────────────────────
+function cprof(){
+  const rev=parseFloat(document.getElementById('p-r').value)||0;
+  const cog=parseFloat(document.getElementById('p-c').value)||0;
+  const ad=parseFloat(document.getElementById('p-a').value)||0;
+  const oth=parseFloat(document.getElementById('p-o').value)||0;
+  const box=document.getElementById('pbox');
+  if(rev===0){box.style.display='none';return;}
+  const pft=rev-cog-ad-oth,mg=rev>0?(pft/rev*100):0;
+  document.getElementById('r-rev').textContent=fmt(rev);
+  document.getElementById('r-cog').textContent='- '+fmt(cog);
+  document.getElementById('r-ad').textContent='- '+fmt(ad);
+  document.getElementById('r-oth').textContent='- '+fmt(oth);
+  const pe=document.getElementById('r-pft');pe.textContent=fmt(pft);pe.style.color=pft>=0?'var(--grn)':'var(--red)';
+  const me=document.getElementById('r-mg');me.textContent=mg.toFixed(1)+'%';me.style.color=mg>=0?'var(--grn)':'var(--red)';
+  document.getElementById('r-roas').textContent=ad>0?(rev/ad).toFixed(2)+'x':'—';
+  box.style.display='block';
+}
+
+// ── AFTERSALES ───────────────────────────────────────────────
+function addAF(){
+  const dt=document.getElementById('af-d').value;
+  const custKey=document.getElementById('af-cust').value;
+  const custName=custKey&&customers[custKey]?customers[custKey].n:(lang==='zh'?'未知客户':'Unknown');
+  const type=document.getElementById('af-type').value;
+  const prod=document.getElementById('af-prod').value.trim();
+  const st=document.getElementById('af-st').value;
+  const ref=parseFloat(document.getElementById('af-ref').value)||0;
+  const desc=document.getElementById('af-desc').value.trim();
+  if(!custKey){toast(t('errAFCust'),'e');return;}
+  const typeMap={return:t('typeReturn'),repair:t('typeRepair'),complaint:t('typeComplaint'),exchange:t('typeExchange')};
+  dbp('afRecs',{dt,custKey,custName,type,typeName:typeMap[type]||type,prod,st,ref,desc,imgs:afimgs,by:cu.u,ts:Date.now()}).then(()=>{
+    afimgs=[];rafp();
+    ['af-prod','af-ref','af-desc'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('af-cust').value='';document.getElementById('af-st').value='open';
+    toast(t('toastAFAdd'));if(!fb)rAF();
+  });
+}
+function updAFSt(k,v){dbu('afRecs/'+k,{st:v});toast(t('toastUpd'));}
+function delAF(k){if(!isBossOrAdmin())return;dbr('afRecs/'+k);toast(t('toastDel'));}
+function filtAF(f,btn){aff=f;document.querySelectorAll('#pg-af .fib').forEach(b=>b.classList.remove('on'));btn.classList.add('on');rAF();}
+function rAF(){
+  const tb=document.getElementById('aftb'),em=document.getElementById('afe');
+  let rows=Object.entries(afRecs).sort((a,b)=>b[1].ts-a[1].ts);
+  if(aff!=='all')rows=rows.filter(([,a])=>a.st===aff);
+  if(!rows.length){tb.innerHTML='';em.style.display='block';em.textContent='暂无售后记录';return;}
+  em.style.display='none';
+  const stClass={open:'af-open',processing:'af-proc',done:'af-done'};
+  const stLabel={open:'待处理',processing:'处理中',done:'已完成'};
+  tb.innerHTML=rows.map(([k,a])=>`<tr>
+<td style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--t2)">${a.dt||''}</td>
+<td style="font-weight:600">${a.custName||''}</td>
+<td><span class="bdg b-info">${a.typeName||a.type||''}</span></td>
+<td>${a.prod||'—'}</td>
+<td style="font-size:12px;color:var(--t2);max-width:150px;white-space:normal;">${a.desc||'—'}</td>
+<td style="font-family:'JetBrains Mono',monospace">${a.ref>0?fmt(a.ref):'—'}</td>
+<td><select class="ssel ${a.st}" onchange="updAFSt('${k}',this.value)" 
+  style="color:var(--${a.st==='done'?'grn':a.st==='processing'?'warn':'red'});border-color:var(--${a.st==='done'?'grn':a.st==='processing'?'warn':'red'})">
+  <option value="open"${a.st==='open'?' selected':''}>${lang==='zh'?'待处理':'Open'}</option>
+  <option value="processing"${a.st==='processing'?' selected':''}>${lang==='zh'?'处理中':'Processing'}</option>
+  <option value="done"${a.st==='done'?' selected':''}>${lang==='zh'?'已完成':'Completed'}</option>
+</select></td>
+<td>${cu.r==='boss'?`<button class="btn bts btd" onclick="delAF('${k}')">删除</button>`:''}</td></tr>`).join('');
+}
+
+// ── OVERVIEW ─────────────────────────────────────────────────
+function getOrdRev(o){
+  const sub=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)||(o.q||0)*(o.u||0);
+  return Math.max(0,sub-(o.disc||0));
+}
+function getOrdSub(o){return(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)||(o.q||0)*(o.u||0);}
+
+function resetOvFilter(){
+  const ms=document.getElementById('ov-month-sel');if(ms)ms.value='all';
+  const of=document.getElementById('ov-from');if(of)of.value='';
+  const ot=document.getElementById('ov-to');if(ot)ot.value='';
+  rov();
+}
+
+function populateMonthSelector(){
+  const sel=document.getElementById('ov-month-sel');if(!sel)return;
+  const ms=new Set();
+  Object.values(orders).forEach(o=>{if(o.dt)ms.add(o.dt.slice(0,7));});
+  Object.values(adRecs).forEach(a=>{if(a.dt)ms.add(a.dt.slice(0,7));});
+  Object.values(purRecs).forEach(p=>{if(p.dt)ms.add(p.dt.slice(0,7));});
+  const sortedMs=[...ms].sort().reverse();
+  const cur=sel.value;
+  sel.innerHTML='<option value="all">'+(lang==='zh'?'全部时间':'All Time')+'</option>'+
+    sortedMs.map(m=>{const[y,mo]=m.split('-');const lb=lang==='zh'?`${y}年${parseInt(mo)}月`:`${y}-${mo}`;return`<option value="${m}" ${m===cur?'selected':''}>${lb}</option>`;}).join('');
+}
+
+function rov(){
+  renderApptList();
+  // Re-apply grid visibility based on role
+  const ovBoGrid=document.getElementById('ov-bo-grid');
+  if(ovBoGrid)ovBoGrid.style.display=isBoss()?'grid':'none';
+  const ovBaGrid=document.getElementById('ov-ba-grid');
+  if(ovBaGrid)ovBaGrid.style.display=isBossOrAdmin()?'grid':'none';
+  const myPanel=document.getElementById('my-perf-panel');
+  if(myPanel)myPanel.style.display=isStaff()?'block':'none';
+  populateMonthSelector();
+  const selMonth=document.getElementById('ov-month-sel')?.value||'all';
+  const ovFrom=document.getElementById('ov-from')?.value||'';
+  const ovTo=document.getElementById('ov-to')?.value||'';
+  // If date range is set, use it; otherwise use month selector
+  const filterByMonth=(dt)=>{
+    if(!dt)return true;
+    if(ovFrom||ovTo){
+      if(ovFrom&&dt<ovFrom)return false;
+      if(ovTo&&dt>ovTo)return false;
+      return true;
+    }
+    return selMonth==='all'||(dt.slice(0,7)===selMonth);
+  };
+
+  const allOrds=Object.values(orders).filter(o=>filterByMonth(o.dt));
+  const filtAds=Object.values(adRecs).filter(a=>filterByMonth(a.dt));
+  const filtPur=Object.values(purRecs).filter(p=>filterByMonth(p.dt));
+  const doneOrds=allOrds.filter(o=>o.st==='done');
+  const pendOrds=allOrds.filter(o=>o.st==='pending');
+  const tr=allOrds.reduce((s,o)=>s+getOrdRev(o),0);
+  const doneRev=doneOrds.reduce((s,o)=>s+getOrdRev(o),0);
+  const pendRev=pendOrds.reduce((s,o)=>s+getOrdRev(o),0);
+  const ta=filtAds.reduce((s,a)=>s+(a.a||0),0);
+  const tp=filtPur.reduce((s,p)=>s+(p.total||0),0);
+
+  const setEl=(id,val)=>{const e=document.getElementById(id);if(e)e.textContent=val;};
+  const setElStyle=(id,val,cls)=>{const e=document.getElementById(id);if(e){e.textContent=val;if(cls)e.className='sval '+cls;}};
+  setEl('ov-r',fmt(tr));
+  setEl('ov-done-rev',fmt(doneRev));
+  setEl('ov-done-cnt',doneOrds.length+(lang==='zh'?' 笔':' orders'));
+  setEl('ov-pend-rev',fmt(pendRev));
+  setEl('ov-pend-cnt',pendOrds.length+(lang==='zh'?' 笔':' orders'));
+  setEl('ov-a',fmt(ta));
+  setEl('ov-pur',fmt(tp));
+  const pft=doneRev-ta-tp;
+  const pftEl=document.getElementById('ov-pft');
+  if(pftEl){pftEl.textContent=fmt(pft);pftEl.className='sval '+(pft>=0?'g':'r');}
+
+  // ── Staff own performance ──────────────────────────────────
+  if(isStaff()){
+    const myOrds=allOrds.filter(o=>o.by===cu.u);
+    const myDone=myOrds.filter(o=>o.st==='done');
+    const myPend=myOrds.filter(o=>o.st==='pending');
+    const myDoneRev=myDone.reduce((s,o)=>s+getOrdRev(o),0);
+    const myPendRev=myPend.reduce((s,o)=>s+getOrdRev(o),0);
+    setEl('my-ord',myOrds.length);
+    setEl('my-done-rev',fmt(myDoneRev));
+    setEl('my-done-cnt',myDone.length+(lang==='zh'?' 笔':' orders'));
+    setEl('my-pend-rev',fmt(myPendRev));
+    setEl('my-pend-cnt',myPend.length+(lang==='zh'?' 笔':' orders'));
+  }
+  setEl('ov-t',allOrds.length);
+  setEl('ov-custs',Object.keys(customers).length);
+  setEl('ov-af',Object.values(afRecs).filter(a=>a.st==='open').length);
+  setEl('ov-l',Object.values(inv).filter(i=>i.q<=i.m).length);
+
+  // ── Staff ranking ──────────────────────────────────────────
+  const rankSel=document.getElementById('rank-month-sel');
+  const now=new Date();
+  const curYM=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  if(isBossOrAdmin()&&rankSel){
+    const rms=new Set([curYM]);
+    Object.values(orders).forEach(o=>{if(o.dt)rms.add(o.dt.slice(0,7));});
+    const rmsArr=[...rms].sort().reverse();
+    const curRank=rankSel.value||'current';
+    rankSel.innerHTML=`<option value="current">${lang==='zh'?'本月':'This Month'}</option>`+
+      rmsArr.map(m=>{const[y,mo]=m.split('-');const lb=lang==='zh'?`${y}年${parseInt(mo)}月`:`${y}-${mo}`;return`<option value="${m}" ${m===curRank&&curRank!=='current'?'selected':''}>${lb}</option>`;}).join('');
+  }else if(rankSel){
+    rankSel.innerHTML=`<option value="current">${lang==='zh'?'本月':'This Month'}</option>`;
+  }
+  const rankMonth=rankSel?rankSel.value:'current';
+  const rankYM=rankMonth==='current'?curYM:rankMonth;
+  const rlbl=document.getElementById('rank-period-label');
+  if(rlbl){const[ry,rmo]=rankYM.split('-');rlbl.textContent=lang==='zh'?`${ry}年${parseInt(rmo)}月`:`${ry}-${rmo}`;}
+
+  const rankOrds=Object.values(orders).filter(o=>o.dt&&o.dt.slice(0,7)===rankYM);
+  const bs={};
+  rankOrds.forEach(o=>{
+    const nm=uName(o.by||'');if(!bs[nm])bs[nm]={c:0,rev:0,doneRev:0,pendRev:0,done:0,pend:0};
+    const rv=getOrdRev(o);
+    bs[nm].c++;bs[nm].rev+=rv;
+    if(o.st==='done'){bs[nm].doneRev+=rv;bs[nm].done++;}
+    else{bs[nm].pendRev+=rv;bs[nm].pend++;}
+  });
+  const ent=Object.entries(bs).sort((a,b)=>b[1].doneRev-a[1].doneRev);
+  const sb=document.getElementById('stb'),se=document.getElementById('se');
+  const sh=document.getElementById('sh2');
+  if(sh)sh.innerHTML=`<tr><th>#</th><th>${lang==='zh'?'员工':'Staff'}</th><th>${lang==='zh'?'订单数':'Orders'}</th><th style="color:var(--grn)">${lang==='zh'?'已完成金额':'Completed'}</th><th style="color:var(--warn)">${lang==='zh'?'待完成金额':'Pending'}</th><th>${lang==='zh'?'总收入':'Revenue'}</th></tr>`;
+  if(se)se.textContent=lang==='zh'?'本月暂无订单':'No orders this month';
+  if(!ent.length){if(sb)sb.innerHTML='';if(se)se.style.display='block';}
+  else{
+    if(se)se.style.display='none';
+    const medals=['','',''];
+    if(sb)sb.innerHTML=ent.map(([nm,d],i)=>{
+      const medal=medals[i]||('#'+(i+1));
+      const isMe=nm===uName(cu.u);
+      return`<tr style="${isMe?'background:var(--acc-dim);':''}">
+<td style="font-weight:700;font-size:15px;">${medal}</td>
+<td><b style="${isMe?'color:var(--acc)':''}">${nm}${isMe?` <span style="font-size:10px;background:var(--acc);color:#fff;padding:1px 6px;border-radius:10px;">You</span>`:''}</b></td>
+<td>${d.c}</td>
+<td style="color:var(--grn);font-weight:700;font-family:'JetBrains Mono',monospace">${fmt(d.doneRev)} <span style="font-size:10px;color:var(--t2)">${d.done} ${lang==='zh'?'笔':'orders'}</span></td>
+<td style="color:var(--warn);font-family:'JetBrains Mono',monospace">${fmt(d.pendRev)} <span style="font-size:10px;color:var(--t2)">${d.pend} ${lang==='zh'?'笔':'orders'}</span></td>
+<td style="font-family:'JetBrains Mono',monospace;font-weight:600">${fmt(d.rev)}</td>
+</tr>`;
+    }).join('');
+  }
+
+  // ── Monthly breakdown table (boss+admin only) ──────────────
+  const mmap={};
+  Object.values(orders).forEach(o=>{
+    const oym=o.dt?o.dt.slice(0,7):'';if(!oym)return;
+    if(!mmap[oym])mmap[oym]={doneRev:0,pendRev:0,rev:0,ads:0,pur:0,cnt:0,doneCnt:0,pendCnt:0};
+    const orv=getOrdRev(o);
+    mmap[oym].rev+=orv;mmap[oym].cnt++;
+    if(o.st==='done'){mmap[oym].doneRev+=orv;mmap[oym].doneCnt++;}
+    else{mmap[oym].pendRev+=orv;mmap[oym].pendCnt++;}
+  });
+  Object.values(adRecs).forEach(a=>{
+    const aym=a.dt?a.dt.slice(0,7):'';if(!aym)return;
+    if(!mmap[aym])mmap[aym]={doneRev:0,pendRev:0,rev:0,ads:0,pur:0,cnt:0,doneCnt:0,pendCnt:0};
+    mmap[aym].ads+=(a.a||0);
+  });
+  Object.values(purRecs).forEach(p=>{
+    const pym=p.dt?p.dt.slice(0,7):'';if(!pym)return;
+    if(!mmap[pym])mmap[pym]={doneRev:0,pendRev:0,rev:0,ads:0,pur:0,cnt:0,doneCnt:0,pendCnt:0};
+    mmap[pym].pur+=(p.total||0);
+  });
+  const mmSorted=Object.entries(mmap).sort((a,b)=>b[0].localeCompare(a[0]));
+  const mtb=document.getElementById('ov-month-tb');
+  const mem=document.getElementById('ov-month-empty');
+  if(!mmSorted.length){if(mtb)mtb.innerHTML='';if(mem)mem.style.display='block';}
+  else{
+    if(mem)mem.style.display='none';
+    if(mtb)mtb.innerHTML=mmSorted.map(([oym,m])=>{
+      const[y,mo]=oym.split('-');
+      const mlb=lang==='zh'?`${y}年${parseInt(mo)}月`:`${y}-${mo}`;
+      const npft=m.doneRev-m.ads-m.pur;
+      const hl=selMonth===oym?'background:var(--acc-dim);':'';
+      return`<tr style="${hl}">
+<td style="font-weight:700">${mlb}</td>
+<td style="color:var(--grn);font-weight:700;font-family:'JetBrains Mono',monospace">${fmt(m.doneRev)}<div style="font-size:10px;color:var(--t2)">${m.doneCnt} ${lang==='zh'?'笔':'orders'}</div></td>
+<td style="color:var(--warn);font-weight:600;font-family:'JetBrains Mono',monospace">${fmt(m.pendRev)}<div style="font-size:10px;color:var(--t2)">${m.pendCnt} ${lang==='zh'?'笔':'orders'}</div></td>
+<td style="font-family:'JetBrains Mono',monospace">${fmt(m.rev)}</td>
+<td style="color:var(--red);font-family:'JetBrains Mono',monospace">- ${fmt(m.pur)}</td>
+<td style="color:var(--red);font-family:'JetBrains Mono',monospace">- ${fmt(m.ads)}</td>
+<td style="color:${npft>=0?'var(--grn)':'var(--red)'};font-weight:700;font-family:'JetBrains Mono',monospace">${fmt(npft)}</td>
+<td>${m.cnt}</td>
+</tr>`;
+    }).join('');
+  }
+}
+
+
+// ── EXPORT ───────────────────────────────────────────────────
+function exportXL(type){
+  if(typeof XLSX==='undefined'){toast('导出功能加载中...','w');return;}
+  const wb=XLSX.utils.book_new();
+  if(type==='orders'||type==='all'){
+    const rows=[['日期','客户','产品','总收入','运费','状态','录入人','WhatsApp']];
+    Object.values(orders).sort((a,b)=>b.ts-a.ts).forEach(o=>{
+      const rev=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)||(o.q||0)*(o.u||0);
+      const prods=o.prods?.map(p=>`${p.name} x${p.qty}`).join(', ')||'—';
+      rows.push([o.dt||'',o.c||'',prods,rev.toFixed(2),(o.sh||0).toFixed(2),o.st==='done'?'已完成':'待完成',uName(o.by||''),o.wa||'']);
+    });
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'订单');
+  }
+  if(type==='inv'||type==='all'){
+    const rows=[['产品','SKU','库存','警戒线','售价']];
+    Object.values(inv).forEach(i=>rows.push([i.n,i.s,i.q,i.m,i.p]));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'库存');
+  }
+  if(type==='ads'||type==='all'){
+    const rows=[['日期','平台','广告费','订单数','备注']];
+    Object.values(adRecs).sort((a,b)=>b.ts-a.ts).forEach(a=>rows.push([a.dt||'',a.p||'',(a.a||0).toFixed(2),a.r||0,a.n||'']));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'广告');
+  }
+  if(type==='pur'||type==='all'){
+    const rows=[['日期','产品','数量','单价','总成本','供应商','备注']];
+    Object.values(purRecs).sort((a,b)=>b.ts-a.ts).forEach(p=>rows.push([p.dt||'',p.n||'',p.q||0,(p.c||0).toFixed(2),(p.total||0).toFixed(2),p.s||'',p.x||'']));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'进货');
+  }
+  if(type==='af'||type==='all'){
+    const rows=[['日期','客户','类型','产品','描述','退款','状态']];
+    Object.values(afRecs).sort((a,b)=>b.ts-a.ts).forEach(a=>rows.push([a.dt||'',a.custName||'',a.typeName||'',a.prod||'',a.desc||'',(a.ref||0).toFixed(2),a.st==='done'?'已完成':a.st==='processing'?'处理中':'待处理']));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'售后');
+  }
+  XLSX.writeFile(wb,`JES eTrack_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(t('toastExp'));
+}
+
+// ── AFTERSALES IMAGES ────────────────────────────────────────
+let afimgs=[];
+function hafimg(inp){
+  Array.from(inp.files).forEach(f=>{const r=new FileReader();r.onload=e=>{afimgs.push({d:e.target.result,n:f.name});rafp();};r.readAsDataURL(f);});inp.value='';
+}
+function rafp(){
+  document.getElementById('afprevs').innerHTML=afimgs.map((img,i)=>`<div><div class="pthumb"><img src="${img.d}" onclick="olb('${esc(img.d)}')"/><button class="prm" onclick="afimgs.splice(${i},1);rafp()">✕</button></div><div class="pname">${img.n}</div></div>`).join('');
+}
+
+// ── EXPORT CRM WHATSAPP NUMBERS ───────────────────────────────
+function exportCustWA(){
+  const rows=Object.values(customers).filter(c=>c.wa);
+  if(!rows.length){toast(lang==='zh'?'没有找到WhatsApp号码':'No WhatsApp numbers found','w');return;}
+  const text=rows.map(c=>c.n+': '+c.wa).join('\n');
+  if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(()=>toast(t('toastWAExp')));
+  }else{
+    const el=document.createElement('textarea');el.value=text;document.body.appendChild(el);el.select();document.execCommand('copy');document.body.removeChild(el);
+    toast(t('toastWAExp'));
+  }
+  // Also export as Excel
+  if(typeof XLSX!=='undefined'){
+    const wb=XLSX.utils.book_new();
+    const data=[['客户名称/Customer','WhatsApp','地址/Address','备注/Notes']];
+    rows.forEach(c=>data.push([c.n||'',c.wa||'',c.addr||'',c.note||'']));
+    XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(data),'客户号码');
+    XLSX.writeFile(wb,`Customers_WA_${new Date().toISOString().slice(0,10)}.xlsx`);
+  }
+}
+
+// ── USER MANAGEMENT ──────────────────────────────────────────
+function changeMyPassword(){
+  const oldPass=document.getElementById('pw-old').value;
+  const newPass=document.getElementById('pw-new').value;
+  const cfm=document.getElementById('pw-confirm').value;
+  const allU=getAllU();
+  if(!allU[cu.u]||allU[cu.u].pass!==oldPass){toast(lang==='zh'?'当前密码错误':'Wrong current password','e');return;}
+  if(newPass.length<6){toast(lang==='zh'?'新密码至少6位':'Min 6 characters','e');return;}
+  if(newPass!==cfm){toast(lang==='zh'?'两次密码不一致':'Passwords do not match','e');return;}
+  const ud={...(users[cu.u]||allU[cu.u]),pass:newPass};
+  if(fb&&window._db)window._set(window._ref(window._db,'users/'+cu.u),ud);
+  else users[cu.u]=ud;
+  ['pw-old','pw-new','pw-confirm'].forEach(id=>document.getElementById(id).value='');
+  toast(lang==='zh'?'密码已更改 ✓':'Password changed ✓');
+  rUsers();
+}
+
+function addUser(){
+  const name=document.getElementById('nu-name').value.trim();
+  const pass=document.getElementById('nu-pass').value;
+  let role=document.getElementById('nu-role').value;
+  if(!name||pass.length<6){toast(t('errUser'),'e');return;}
+  if(isAdmin()&&role!=='staff')role='staff';
+  const data={pass,role,displayName:name,ts:Date.now()};
+  if(fb&&window._db)window._set(window._ref(window._db,'users/'+name),data);
+  else users[name]=data;
+  ['nu-name','nu-pass'].forEach(id=>document.getElementById(id).value='');
+  toast(lang==='zh'?'账号已添加 ✓':'Account added ✓');
+  rUsers();
+}
+
+function delUser(k){
+  if(k===cu.u){toast(lang==='zh'?'不能删除自己的账号':'Cannot delete your own account','e');return;}
+  if(k==='boss'){toast(lang==='zh'?'不能删除老板账号':'Cannot delete boss account','e');return;}
+  if(!isBossOrAdmin()){toast(t('toastNoPI'),'e');return;}
+  const defKeys=['admin1','staff1','staff2'];
+  if(defKeys.includes(k)){
+    // Default users: mark as deleted in Firebase/local
+    deletedUsers[k]=true;
+    if(fb&&window._db){
+      window._set(window._ref(window._db,'deletedUsers/'+k),true);
+    }
+    toast(t('toastDel'));
+    rUsers();
+    fillStaffSelect();
+    return;
+  }
+  // Firebase users
+  dbr('users/'+k);
+  toast(t('toastDel'));
+  rUsers();
+  fillStaffSelect();
+}
+
+function saveOTP(){
+  const code=document.getElementById('otp-set').value.trim();
+  if(!code||code.length<4)return;
+  const data={code,active:true};
+  if(fb&&window._db)window._set(window._ref(window._db,'otp'),data);
+  else localStorage.setItem('biz_otp',JSON.stringify(data));
+  document.getElementById('otp-set').value='';
+  toast(lang==='zh'?'OTP 已保存':'OTP saved');
+}
+
+function rUsers(){
+  const list=document.getElementById('user-list');if(!list)return;
+  const all={...DEF_USERS,...users};
+  list.innerHTML=Object.entries(all).map(([k,u])=>`
+    <div class="user-row">
+      <div class="user-info">
+        <div class="avatar ${u.role==='boss'?'':'staff'}">${(u.displayName||k).charAt(0).toUpperCase()}</div>
+        <div>
+          <div style="font-weight:600;font-size:13px">${u.displayName||k}</div>
+          <div style="font-size:11px;color:var(--t2)">${k} <span class="bdg ${u.role==='boss'?'b-boss':u.role==='admin'?'b-info':'b-staff'}">${u.role==='boss'?'Boss':u.role==='admin'?'Admin':'Staff'}</span></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center;">
+        ${k!=='boss'&&k!==cu.u&&isBossOrAdmin()?`<button class="btn bts btd" onclick="delUser('${k}')">${t('delBtn')}</button>`:''}
+        ${k===cu.u?'<span style="font-size:11px;color:var(--acc);font-weight:600;">Me</span>':''}
+      </div>
+    </div>`).join('');
+}
+
+
+// ── DEPOSIT CALCULATOR ────────────────────────────────────────
+function calcBalance(){
+  const dep=parseFloat(document.getElementById('o-dep').value)||0;
+  const prods2=Object.entries(selProds).map(([k,qty])=>({price:inv[k]?.p||0,qty}));
+  const manPrice=parseFloat(document.getElementById('o-prod-price').value)||0;
+  const manQty=parseInt(document.getElementById('o-prod-qty').value)||1;
+  const manName=document.getElementById('o-prod-name').value.trim();
+  let total=prods2.reduce((s,p)=>s+p.price*p.qty,0);
+  if(manName)total+=manPrice*manQty;
+  const sh=parseFloat(document.getElementById('o-sh').value)||0;
+  total+=sh;
+  const balance=Math.max(0,total-dep);
+  const ds=document.getElementById('deposit-summary');
+  if(dep>0&&total>0){
+    ds.style.display='block';
+    document.getElementById('ds-total').textContent='RM '+total.toFixed(2);
+    document.getElementById('ds-dep').textContent='RM '+dep.toFixed(2);
+    document.getElementById('ds-bal').textContent='RM '+balance.toFixed(2);
+  }else{ds.style.display='none';}
+}
+
+// ── DEPOSIT MODAL ─────────────────────────────────────────────
+let curDepositKey=null;
+function openDeposit(k){
+  curDepositKey=k;
+  const o=orders[k];if(!o)return;
+  const total=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0);
+  document.getElementById('dm-dep').value=o.dep||0;
+  document.getElementById('dm-bal-st').value=o.balSt||'unpaid';
+  document.getElementById('dm-note').value='';
+  updateDmSummary();
+  const modal=document.getElementById('deposit-modal');
+  modal.style.display='flex';
+}
+function updateDmSummary(){
+  const k=curDepositKey;if(!k||!orders[k])return;
+  const o=orders[k];
+  const total=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0);
+  const dep=parseFloat(document.getElementById('dm-dep').value)||0;
+  const bal=Math.max(0,total-dep);
+  const balSt=document.getElementById('dm-bal-st').value;
+  document.getElementById('dm-summary').innerHTML=
+    `<b>${o.c}</b> — 总金额: <b style="font-family:'JetBrains Mono',monospace">RM ${total.toFixed(2)}</b>`;
+  document.getElementById('dm-calc').innerHTML=
+    `订金: <b style="color:var(--grn);font-family:'JetBrains Mono',monospace">RM ${dep.toFixed(2)}</b> &nbsp;|&nbsp; 
+     尾款: <b style="color:${balSt==='paid'?'var(--grn)':'var(--red)'};font-family:'JetBrains Mono',monospace">RM ${bal.toFixed(2)}</b>
+     <span class="bdg ${balSt==='paid'?'b-ok':'b-low'}" style="margin-left:6px;">${balSt==='paid'?'已收':'未收'}</span>`;
+}
+function saveDeposit(){
+  const k=curDepositKey;if(!k)return;
+  const o=orders[k];if(!o)return;
+  const total=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0);
+  const dep=parseFloat(document.getElementById('dm-dep').value)||0;
+  const bal=Math.max(0,total-dep);
+  const balSt=document.getElementById('dm-bal-st').value;
+  const note=document.getElementById('dm-note').value.trim();
+  dbu('orders/'+k,{dep,balance:bal,balSt});
+  if(note){
+    const noteData={text:`[订金更新] ${note||''}  订金: RM${dep.toFixed(2)} | 尾款: RM${bal.toFixed(2)} (${balSt==='paid'?'已收':'未收'})`,by:cu.u,ts:Date.now()};
+    dbp('orders/'+k+'/notes',noteData);
+  }
+  toast('订金已更新 ✓');
+  closeDeposit();
+  setTimeout(rord,500);
+}
+function closeDeposit(){
+  document.getElementById('deposit-modal').style.display='none';
+  curDepositKey=null;
+}
+
+// ── NOTES MODAL ───────────────────────────────────────────────
+let curNotesKey=null;
+function openNotes(k){
+  curNotesKey=k;
+  const o=orders[k];if(!o)return;
+  document.getElementById('nm-title').textContent='订单备注';
+  document.getElementById('nm-sub').textContent=`${o.c} — ${o.dt||''}`;
+  document.getElementById('note-input').value='';
+  renderNotesList(k);
+  const modal=document.getElementById('notes-modal');
+  modal.style.display='flex';
+  // Listen for realtime notes updates
+  if(fb&&window._db){
+    window._onValue(window._ref(window._db,'orders/'+k+'/notes'),s=>{
+      if(curNotesKey===k){
+        if(orders[k])orders[k].notes=s.val()||{};
+        renderNotesList(k);
+      }
+    });
+  }
+  setTimeout(()=>{const inp=document.getElementById('note-input');if(inp)inp.focus();},100);
+}
+function renderNotesList(k){
+  const o=orders[k];if(!o)return;
+  const list=document.getElementById('notes-list');if(!list)return;
+  const notes=o.notes||{};
+  const sorted=Object.entries(notes).sort((a,b)=>a[1].ts-b[1].ts);
+  if(!sorted.length){
+    list.innerHTML='<div style="text-align:center;color:var(--t3);font-size:13px;padding:2rem;">暂无备注，添加第一条吧</div>';
+    return;
+  }
+  list.innerHTML=sorted.map(([,note])=>{
+    const isMe=note.by===cu.u;
+    const d=new Date(note.ts);
+    const timeStr=`${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+    return`<div style="display:flex;flex-direction:column;align-items:${isMe?'flex-end':'flex-start'};">
+      <div class="note-bubble ${isMe?'mine':''}" style="max-width:85%;">
+        <div style="font-size:13px;line-height:1.5;">${note.text||''}</div>
+      </div>
+      <div class="note-meta" style="width:100%;justify-content:${isMe?'flex-end':'flex-start'};padding:0 2px;">
+        <span>${uName(note.by||'')} · ${timeStr}</span>
+      </div>
+    </div>`;
+  }).join('');
+  // Scroll to bottom
+  list.scrollTop=list.scrollHeight;
+}
+function addNote(){
+  const k=curNotesKey;if(!k)return;
+  const input=document.getElementById('note-input');
+  const text=input.value.trim();if(!text)return;
+  const noteData={text,by:cu.u,ts:Date.now()};
+  dbp('orders/'+k+'/notes',noteData).then(()=>{
+    input.value='';
+    if(!fb){
+      if(!orders[k].notes)orders[k].notes={};
+      const id=uid();orders[k].notes[id]=noteData;
+      renderNotesList(k);
+    }
+  });
+}
+function closeNotes(){
+  document.getElementById('notes-modal').style.display='none';
+  curNotesKey=null;
+  rord();
+}
+
+
+// ── INLINE EDIT ───────────────────────────────────────────────
+let ieKey=null,ieField=null;
+
+function startInlineEdit(k,field){
+  if(ieKey===k&&ieField===field)return;
+  // Save previous if any
+  if(ieKey&&ieKey!==k)cancelInlineEdit();
+  ieKey=k;ieField=field;
+  const o=orders[k];if(!o)return;
+  const cellId='cell-'+field+'-'+k;
+  const cell=document.getElementById(cellId);if(!cell)return;
+  const curVal=field==='amt'?getOrdSub(o):(o.disc||0);
+  cell.innerHTML=`<div style="display:flex;align-items:center;gap:4px;">
+    <input id="ie-input" type="number" value="${curVal.toFixed(2)}" step="0.01" min="0"
+      style="width:85px;background:var(--surface);border:1.5px solid var(--acc);border-radius:5px;padding:3px 7px;font-size:12px;color:var(--text);font-family:'JetBrains Mono',monospace;outline:none;"
+      onkeydown="if(event.key==='Enter')saveInlineEdit('${k}','${field}');if(event.key==='Escape')cancelInlineEdit()"/>
+    <button onclick="saveInlineEdit('${k}','${field}')" style="padding:3px 7px;background:var(--acc);color:var(--acc-txt);border:none;border-radius:4px;font-size:10px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;">✓</button>
+    <button onclick="cancelInlineEdit()" style="padding:3px 6px;background:transparent;border:0.5px solid var(--b2);border-radius:4px;font-size:10px;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;color:var(--t2);">✕</button>
+  </div>`;
+  setTimeout(()=>{const el=document.getElementById('ie-input');if(el){el.focus();el.select();}},50);
+}
+
+function saveInlineEdit(k,field){
+  const el=document.getElementById('ie-input');if(!el)return;
+  const val=parseFloat(el.value)||0;
+  const o=orders[k];if(!o)return;
+  let updates={};
+  if(field==='amt'){
+    // Update by adjusting disc so finalAmt = val
+    const sub=getOrdSub(o);
+    const newDisc=Math.max(0,sub-val);
+    updates.disc=newDisc;
+    updates.balance=Math.max(0,val-(o.dep||0));
+  }else if(field==='disc'){
+    const sub=getOrdSub(o);
+    updates.disc=Math.min(val,sub);
+    const newFinal=Math.max(0,sub-updates.disc);
+    updates.balance=Math.max(0,newFinal-(o.dep||0));
+    if(updates.balance<=0&&(o.dep||0)>0)updates.balSt='paid';
+  }
+  dbu('orders/'+k,updates);
+  Object.assign(o,updates);
+  ieKey=null;ieField=null;
+  toast(lang==='zh'?'已更新 ✓':'Updated ✓');
+  setTimeout(rord,300);
+}
+
+function cancelInlineEdit(){
+  ieKey=null;ieField=null;
+  rord();
+}
+
+
+// ── WA AUTO-MATCH ─────────────────────────────────────────────
+function onWAInput(val){
+  const drop=document.getElementById('wa-dropdown');
+  const tag=document.getElementById('wa-matched-tag');
+  const waInp=document.getElementById('o-wa');
+  if(!drop)return;
+  if(!val||val.length<5){drop.style.display='none';if(tag)tag.style.display='none';if(waInp)waInp.style.borderColor='';return;}
+  // Search customers by WA number
+  const matches=Object.entries(customers).filter(([,c])=>c.wa&&c.wa.replace(/[^0-9]/g,'').includes(val.replace(/[^0-9]/g,'')));
+  if(!matches.length){drop.style.display='none';if(tag)tag.style.display='none';if(waInp)waInp.style.borderColor='';return;}
+  drop.style.display='block';
+  drop.innerHTML=matches.slice(0,5).map(([k,c])=>`
+    <div onclick="selectWACust('${k}')" style="padding:9px 12px;cursor:pointer;display:flex;align-items:center;gap:10px;font-size:13px;border-bottom:0.5px solid var(--border);transition:background .1s;"
+      onmouseover="this.style.background='var(--s2)'" onmouseout="this.style.background=''">
+      <div style="width:30px;height:30px;border-radius:50%;background:var(--acc-dim);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--acc);flex-shrink:0;">${(c.n||'?').charAt(0).toUpperCase()}</div>
+      <div>
+        <div style="font-weight:600;">${c.n||''}</div>
+        <div style="font-size:11px;color:var(--t2);">${c.wa||''}${c.addr?' · '+c.addr:''}</div>
+      </div>
+    </div>`).join('');
+}
+
+function selectWACust(k){
+  const c=customers[k];if(!c)return;
+  // Fill name
+  const nameInp=document.getElementById('o-c');
+  if(nameInp)nameInp.value=c.n||'';
+  // Fill cust select
+  const sel=document.getElementById('o-cust');
+  if(sel)sel.value=k;
+  // Show matched tag
+  const tag=document.getElementById('wa-matched-tag');
+  if(tag)tag.style.display='block';
+  const aft=document.getElementById('auto-fill-tag');
+  if(aft)aft.style.display='block';
+  // Highlight WA input
+  const waInp=document.getElementById('o-wa');
+  if(waInp)waInp.style.borderColor='var(--acc)';
+  // Auto-fill address if available
+  if(c.addr){
+    document.getElementById('order-addr-sec').style.display='block';
+    const btn=document.getElementById('addr-toggle-btn');
+    if(btn)btn.innerHTML='- 隐藏地址 <span style="font-size:10px;margin-left:4px;background:var(--acc-dim);padding:1px 6px;border-radius:6px;color:var(--acc);">已自动填入</span>';
+    const addrInp=document.getElementById('o-addr');
+    if(addrInp)addrInp.value=c.addr||'';
+  }
+  // Hide dropdown
+  const drop=document.getElementById('wa-dropdown');
+  if(drop)drop.style.display='none';
+  toast(lang==='zh'?`已匹配客户：${c.n} ✓`:`Matched: ${c.n} ✓`);
+}
+
+function toggleOrderAddr(){
+  const sec=document.getElementById('order-addr-sec');
+  const btn=document.getElementById('addr-toggle-btn');
+  if(!sec)return;
+  const show=sec.style.display==='block';
+  sec.style.display=show?'none':'block';
+  if(btn)btn.innerHTML=show?'+ 添加送货地址 <span style="font-size:10px;margin-left:4px;background:var(--s2);padding:1px 6px;border-radius:6px;color:var(--t3);">Optional</span>':'- 隐藏地址';
+}
+
+// Close WA dropdown when clicking outside
+document.addEventListener('click',function(e){
+  if(!e.target.closest('#o-wa')&&!e.target.closest('#wa-dropdown')){
+    const d=document.getElementById('wa-dropdown');
+    if(d)d.style.display='none';
+  }
+});
+
+
+// ── EXPORT SUPPLIER ───────────────────────────────────────────
+function exportSupplier(){
+  if(typeof XLSX==='undefined'){toast('导出功能加载中...','w');return;}
+
+  // Get current date filter
+  const df=document.getElementById('d-from')?.value||'';
+  const dt=document.getElementById('d-to')?.value||'';
+
+  // Filter orders
+  let rows=Object.values(orders).sort((a,b)=>b.ts-a.ts);
+  if(df)rows=rows.filter(o=>o.dt>=df);
+  if(dt)rows=rows.filter(o=>o.dt<=dt);
+  const srch=(document.getElementById('osrch')?.value||'').toLowerCase();
+  if(srch)rows=rows.filter(o=>(o.c||'').toLowerCase().includes(srch));
+  if(of!=='all')rows=rows.filter(o=>o.st===of);
+
+  if(!rows.length){toast(lang==='zh'?'没有符合条件的订单':'No orders found','w');return;}
+
+  const wb=XLSX.utils.book_new();
+
+  // ── Sheet 1: Product Summary (for supplier) ──────────────
+  // Group products across all filtered orders
+  const prodMap={};
+  rows.forEach(o=>{
+    (o.prods||[]).forEach(p=>{
+      const key=p.name||p.key||'Unknown';
+      if(!prodMap[key])prodMap[key]={name:key,totalQty:0,orders:[]};
+      prodMap[key].totalQty+=p.qty||1;
+      prodMap[key].orders.push(o.c||'');
+    });
+  });
+
+  const prodRows=[
+    [lang==='zh'?'供应商采购清单':'Supplier Purchase List'],
+    [lang==='zh'?'日期范围':'Date Range', df||lang==='zh'?'全部':'All', '—', dt||''],
+    [lang==='zh'?'导出时间':'Export Time', new Date().toLocaleString()],
+    [],
+    [lang==='zh'?'产品名称':'Product Name',
+     lang==='zh'?'总数量':'Total Qty',
+     lang==='zh'?'涉及客户':'Customers',
+     lang==='zh'?'订单数':'Orders']
+  ];
+  Object.values(prodMap).sort((a,b)=>b.totalQty-a.totalQty).forEach(p=>{
+    const custList=[...new Set(p.orders)].join(', ');
+    prodRows.push([p.name, p.totalQty, custList, p.orders.length]);
+  });
+
+  const ws1=XLSX.utils.aoa_to_sheet(prodRows);
+  // Style header row
+  ws1['!cols']=[{wch:25},{wch:10},{wch:40},{wch:10}];
+  ws1['!merges']=[{s:{r:0,c:0},e:{r:0,c:3}}];
+  XLSX.utils.book_append_sheet(wb,ws1,lang==='zh'?'采购清单':'Purchase List');
+
+  // ── Sheet 2: Order Details ────────────────────────────────
+  const ordRows=[
+    [lang==='zh'?'订单明细':'Order Details'],
+    [],
+    [lang==='zh'?'日期':'Date',
+     lang==='zh'?'客户':'Customer',
+     lang==='zh'?'WhatsApp':'WhatsApp',
+     lang==='zh'?'产品':'Product',
+     lang==='zh'?'数量':'Qty',
+     lang==='zh'?'单价':'Unit Price',
+     lang==='zh'?'最终金额':'Final Amount',
+     lang==='zh'?'订金':'Deposit',
+     lang==='zh'?'尾款':'Balance',
+     lang==='zh'?'尾款状态':'Balance Status',
+     lang==='zh'?'送货地址':'Address',
+     lang==='zh'?'状态':'Status',
+     lang==='zh'?'备注':'Notes']
+  ];
+
+  rows.forEach(o=>{
+    const finalAmt=Math.max(0,(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0)-(o.disc||0));
+    const addrParts=o.addr?[o.addr.street,o.addr.city,o.addr.postcode,o.addr.state].filter(Boolean):[];
+    const addr=addrParts.join(', ')||'—';
+    const prods=(o.prods||[]).map(p=>`${p.name} x${p.qty}`).join(', ')||'—';
+    const balSt=o.balSt==='paid'?(lang==='zh'?'已收':'Paid'):(lang==='zh'?'未收':'Unpaid');
+    const st=o.st==='done'?(lang==='zh'?'已完成':'Completed'):(lang==='zh'?'待完成':'Pending');
+    // Notes
+    const notesList=Object.values(o.notes||{}).sort((a,b)=>a.ts-b.ts).map(n=>n.text||'').join(' | ');
+
+    // One row per product
+    (o.prods||[{name:'—',qty:1,price:0}]).forEach((p,i)=>{
+      ordRows.push([
+        i===0?(o.dt||''):'',
+        i===0?(o.c||''):'',
+        i===0?(o.wa||''):'',
+        p.name||'—',
+        p.qty||1,
+        (p.price||0).toFixed(2),
+        i===0?finalAmt.toFixed(2):'',
+        i===0?((o.dep||0).toFixed(2)):'',
+        i===0?((o.balance||0).toFixed(2)):'',
+        i===0?balSt:'',
+        i===0?addr:'',
+        i===0?st:'',
+        i===0?(notesList||o.n||''):'',
+      ]);
+    });
+  });
+
+  const ws2=XLSX.utils.aoa_to_sheet(ordRows);
+  ws2['!cols']=[{wch:12},{wch:15},{wch:15},{wch:20},{wch:6},{wch:10},{wch:12},{wch:10},{wch:10},{wch:10},{wch:35},{wch:10},{wch:30}];
+  ws2['!merges']=[{s:{r:0,c:0},e:{r:0,c:12}}];
+  XLSX.utils.book_append_sheet(wb,ws2,lang==='zh'?'订单明细':'Order Details');
+
+  // Save file
+  const dateStr=df&&dt?`${df}_${dt}`:df||dt||new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb,`JES_eTrack_供应商_${dateStr}.xlsx`);
+  toast(lang==='zh'?`已导出 ${rows.length} 张订单 ✓`:`Exported ${rows.length} orders ✓`);
+}
+
+
+// ── EXPORT SUPPLIER PDF ───────────────────────────────────────
+function exportSupplierPDF(){
+  // Get filtered orders same as Excel export
+  const df=document.getElementById('d-from')?.value||'';
+  const dt2=document.getElementById('d-to')?.value||'';
+  let rows=Object.values(orders).sort((a,b)=>b.ts-a.ts);
+  if(df)rows=rows.filter(o=>o.dt>=df);
+  if(dt2)rows=rows.filter(o=>o.dt<=dt2);
+  const srch=(document.getElementById('osrch')?.value||'').toLowerCase();
+  if(srch)rows=rows.filter(o=>(o.c||'').toLowerCase().includes(srch));
+  if(of!=='all')rows=rows.filter(o=>o.st===of);
+  if(!rows.length){toast(lang==='zh'?'没有符合条件的订单':'No orders found','w');return;}
+
+  const dateRange=df&&dt2?`${df} — ${dt2}`:df||dt2||(lang==='zh'?'全部时间':'All Time');
+  const now=new Date().toLocaleString();
+  const isZh=lang==='zh';
+
+  // Build product summary
+  const prodMap={};
+  rows.forEach(o=>{
+    (o.prods||[]).forEach(p=>{
+      const key=p.name||'Unknown';
+      if(!prodMap[key])prodMap[key]={name:key,totalQty:0,custs:new Set()};
+      prodMap[key].totalQty+=p.qty||1;
+      prodMap[key].custs.add(o.c||'');
+    });
+  });
+  const prodSummary=Object.values(prodMap).sort((a,b)=>b.totalQty-a.totalQty);
+
+  // Build HTML for PDF
+  let ordersHTML='';
+  rows.forEach((o,idx)=>{
+    const finalAmt=Math.max(0,(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0)-(o.disc||0));
+    const addrParts=o.addr?[o.addr.street,o.addr.city,o.addr.postcode,o.addr.state].filter(Boolean):[];
+    const addr=addrParts.join(', ')||'—';
+    const prods=(o.prods||[]).map(p=>`${p.name} x${p.qty}`).join(', ')||'—';
+    const balSt=o.balSt==='paid'?(isZh?'已收':'Paid'):(isZh?'未收':'Unpaid');
+    const st=o.st==='done'?`<span style="color:#2d6a4f;font-weight:600">${isZh?'已完成':'Completed'}</span>`:`<span style="color:#e07b00;font-weight:600">${isZh?'待完成':'Pending'}</span>`;
+    const imgs=(o.imgs||[]);
+    const imgsHTML=imgs.length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">${imgs.map(img=>`<img src="${img.d}" style="width:70px;height:70px;object-fit:cover;border-radius:6px;border:1px solid #ddd;"/>`).join('')}</div>`:'';
+    const notesList=Object.values(o.notes||{}).sort((a,b)=>a.ts-b.ts).map(n=>`<div style="font-size:11px;color:#666;padding:2px 0;">• ${n.text||''}</div>`).join('');
+
+    ordersHTML+=`
+    <div style="border:1px solid #e0e0e0;border-radius:8px;padding:12px;margin-bottom:12px;break-inside:avoid;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;">
+        <div>
+          <div style="font-size:15px;font-weight:700;color:#1a1916;">${o.c||'—'}</div>
+          <div style="font-size:12px;color:#666;margin-top:2px;">${o.wa?' '+o.wa:''} ${o.dt?'· '+o.dt:''}</div>
+          ${addr!=='—'?`<div style="font-size:11px;color:#888;margin-top:2px;"> ${addr}</div>`:''}
+        </div>
+        <div style="text-align:right;">
+          ${st}
+          <div style="font-size:13px;font-weight:700;color:#2d6a4f;margin-top:3px;">RM ${finalAmt.toFixed(2)}</div>
+          ${(o.disc||0)>0?`<div style="font-size:10px;color:#c1121f;">${isZh?'折扣':'Disc'}: -RM${(o.disc||0).toFixed(2)}</div>`:''}
+        </div>
+      </div>
+      <div style="background:#f5f4f0;border-radius:6px;padding:8px;font-size:12px;margin-bottom:8px;">
+        <b>${isZh?'产品':'Products'}:</b> ${prods}
+        ${(o.dep||0)>0?`<span style="margin-left:12px;color:#e07b00;">${isZh?'订金':'Deposit'}: RM${(o.dep||0).toFixed(2)}</span> <span style="color:${o.balSt==='paid'?'#2d6a4f':'#c1121f'};">${isZh?'尾款':'Balance'}: RM${(o.balance||0).toFixed(2)} (${balSt})</span>`:''}
+        ${(o.sh||0)>0?`<span style="margin-left:12px;color:#666;">${isZh?'运费':'Ship'}: RM${(o.sh||0).toFixed(2)}</span>`:''}
+      </div>
+      ${imgsHTML}
+      ${notesList?`<div style="margin-top:6px;padding-top:6px;border-top:1px solid #eee;"><b style="font-size:11px;">${isZh?'备注':'Notes'}:</b>${notesList}</div>`:''}
+    </div>`;
+  });
+
+  const html2=`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>JES eTrack ${isZh?'供应商报告':'Supplier Report'}</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Segoe UI',Arial,sans-serif;color:#1a1916;background:#fff;padding:20px;font-size:13px;}
+  @media print{body{padding:0;} .no-print{display:none;} @page{margin:15mm;}}
+  h1{font-size:22px;font-weight:700;color:#2d6a4f;margin-bottom:4px;}
+  h2{font-size:15px;font-weight:700;color:#1a1916;margin:16px 0 8px;}
+  .header{border-bottom:2px solid #2d6a4f;padding-bottom:12px;margin-bottom:16px;}
+  .meta{font-size:12px;color:#666;margin-top:4px;}
+  table{width:100%;border-collapse:collapse;margin-bottom:16px;}
+  th{background:#2d6a4f;color:#fff;padding:8px 10px;text-align:left;font-size:12px;}
+  td{padding:7px 10px;border-bottom:1px solid #eee;font-size:12px;}
+  tr:nth-child(even)td{background:#f9f9f9;}
+  .print-btn{position:fixed;bottom:20px;right:20px;padding:12px 24px;background:#2d6a4f;color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>JES eTrack — ${isZh?'供应商订单报告':'Supplier Order Report'}</h1>
+  <div class="meta">${isZh?'日期范围':'Date Range'}: ${dateRange} &nbsp;|&nbsp; ${isZh?'导出时间':'Exported'}: ${now} &nbsp;|&nbsp; ${isZh?'订单数':'Orders'}: ${rows.length}</div>
+</div>
+
+<h2>${isZh?'采购清单汇总':'Purchase Summary'}</h2>
+<table>
+  <thead><tr><th>#</th><th>${isZh?'产品名称':'Product'}</th><th>${isZh?'总数量':'Total Qty'}</th><th>${isZh?'涉及客户':'Customers'}</th></tr></thead>
+  <tbody>
+    ${prodSummary.map((p,i)=>`<tr><td>${i+1}</td><td><b>${p.name}</b></td><td style="color:#2d6a4f;font-weight:600">${p.totalQty}</td><td style="color:#666">${[...p.custs].join(', ')}</td></tr>`).join('')}
+  </tbody>
+</table>
+
+<h2>${isZh?'订单明细':'Order Details'}</h2>
+${ordersHTML}
+
+<button class="print-btn no-print" onclick="window.print()">打印 / Print PDF</button>
+</body>
+</html>`;
+
+  // Open in new window for printing
+  const w=window.open('','_blank');
+  w.document.write(html2);
+  w.document.close();
+  toast(isZh?`已生成 ${rows.length} 张订单的PDF报告`:`PDF report generated for ${rows.length} orders`);
+}
+
+
+// ── EDIT ORDER ────────────────────────────────────────────────
+function openEditOrd(k){
+  const o=orders[k];if(!o)return;
+  document.getElementById('eo-key').value=k;
+  document.getElementById('eo-dt').value=o.dt||'';
+  document.getElementById('eo-c').value=o.c||'';
+  document.getElementById('eo-wa').value=o.wa||'';
+  document.getElementById('eo-sh').value=o.sh||'';
+  document.getElementById('eo-dep').value=o.dep||'';
+  document.getElementById('eo-disc').value=o.disc||'';
+  document.getElementById('eo-st').value=o.st||'pending';
+  document.getElementById('eo-bal-st').value=o.balSt||'unpaid';
+  document.getElementById('eo-n').value=o.n||'';
+  // Products as text
+  const prodTxt=(o.prods||[]).map(p=>`${p.name} x${p.qty}`).join(', ');
+  document.getElementById('eo-prods').value=prodTxt;
+  // Address
+  document.getElementById('eo-addr').value=o.addr?.street||'';
+  document.getElementById('eo-city').value=o.addr?.city||'';
+  document.getElementById('eo-post').value=o.addr?.postcode||'';
+  document.getElementById('eo-state').value=o.addr?.state||'';
+  calcEoBalance();
+  const modal=document.getElementById('edit-ord-modal');
+  modal.style.display='flex';
+}
+function calcEoBalance(){
+  const dep=parseFloat(document.getElementById('eo-dep').value)||0;
+  const disc=parseFloat(document.getElementById('eo-disc').value)||0;
+  const sh=parseFloat(document.getElementById('eo-sh').value)||0;
+  const k=document.getElementById('eo-key').value;
+  const o=orders[k];if(!o)return;
+  const sub=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+sh;
+  const final=Math.max(0,sub-disc);
+  const bal=Math.max(0,final-dep);
+  document.getElementById('eo-final').textContent='RM '+final.toFixed(2);
+  document.getElementById('eo-dep-show').textContent='RM '+dep.toFixed(2);
+  document.getElementById('eo-bal-show').textContent='RM '+bal.toFixed(2);
+  document.getElementById('eo-summary').style.display='flex';
+}
+function saveEditOrd(){
+  const k=document.getElementById('eo-key').value;if(!k)return;
+  const o=orders[k];if(!o)return;
+  const dep=parseFloat(document.getElementById('eo-dep').value)||0;
+  const disc=parseFloat(document.getElementById('eo-disc').value)||0;
+  const sh=parseFloat(document.getElementById('eo-sh').value)||0;
+  const sub=(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+sh;
+  const final=Math.max(0,sub-disc);
+  const balance=Math.max(0,final-dep);
+  const updates={
+    dt:document.getElementById('eo-dt').value,
+    c:document.getElementById('eo-c').value.trim(),
+    wa:document.getElementById('eo-wa').value.trim(),
+    sh,dep,disc,balance,
+    st:document.getElementById('eo-st').value,
+    balSt:document.getElementById('eo-bal-st').value,
+    n:document.getElementById('eo-n').value.trim(),
+    addr:{
+      street:document.getElementById('eo-addr').value.trim(),
+      city:document.getElementById('eo-city').value.trim(),
+      postcode:document.getElementById('eo-post').value.trim(),
+      state:document.getElementById('eo-state').value.trim(),
+    }
+  };
+  dbu('orders/'+k,updates);
+  Object.assign(o,updates);
+  toast(lang==='zh'?'订单已更新 ✓':'Order updated ✓');
+  closeEditOrd();
+  setTimeout(rord,300);
+}
+function closeEditOrd(){
+  document.getElementById('edit-ord-modal').style.display='none';
+}
+
+// ── EDIT CUSTOMER ─────────────────────────────────────────────
+function openEditCust(k){
+  const c=customers[k];if(!c)return;
+  document.getElementById('ec-key').value=k;
+  document.getElementById('ec-n').value=c.n||'';
+  document.getElementById('ec-wa').value=c.wa||'';
+  document.getElementById('ec-addr').value=c.addr||c.addrFull||'';
+  document.getElementById('ec-note').value=c.note||'';
+  document.getElementById('edit-cust-modal').style.display='flex';
+}
+function saveEditCust(){
+  const k=document.getElementById('ec-key').value;if(!k)return;
+  const n=document.getElementById('ec-n').value.trim();
+  if(!n){toast(lang==='zh'?'请输入客户名称':'Please enter name','e');return;}
+  const updates={
+    n,
+    wa:document.getElementById('ec-wa').value.trim(),
+    addr:document.getElementById('ec-addr').value.trim(),
+    addrFull:document.getElementById('ec-addr').value.trim(),
+    note:document.getElementById('ec-note').value.trim(),
+  };
+  dbu('customers/'+k,updates);
+  Object.assign(customers[k],updates);
+  toast(lang==='zh'?'客户已更新 ✓':'Customer updated ✓');
+  closeEditCust();
+  setTimeout(()=>{rCRM();fillCustSelects();},300);
+}
+function closeEditCust(){
+  document.getElementById('edit-cust-modal').style.display='none';
+}
+
+
+// ── APPOINTMENT SYSTEM ────────────────────────────────────────
+let apptOvFilter='all';
+
+function openAppt(k){
+  const o=orders[k];if(!o)return;
+  document.getElementById('ap-key').value=k;
+  document.getElementById('ap-cust-info').textContent=(o.c||'')+(o.wa?' · '+o.wa:'')+(o.dt?' · 订单日期: '+o.dt:'');
+  document.getElementById('ap-dt').value=o.appt?.dt||'';
+  document.getElementById('ap-tm').value=o.appt?.tm||'';
+  document.getElementById('ap-loc').value=o.appt?.loc||'';
+  document.getElementById('ap-note').value=o.appt?.note||'';
+  document.getElementById('ap-st').value=o.appt?.st||'pending';
+  document.getElementById('appt-modal').style.display='flex';
+}
+
+function saveAppt(){
+  const k=document.getElementById('ap-key').value;if(!k)return;
+  const dt=document.getElementById('ap-dt').value;
+  const tm=document.getElementById('ap-tm').value;
+  const loc=document.getElementById('ap-loc').value.trim();
+  const note=document.getElementById('ap-note').value.trim();
+  const st=document.getElementById('ap-st').value;
+  if(!dt&&!loc){toast(lang==='zh'?'请填写日期或地点':'Please fill date or location','w');return;}
+  const appt={dt,tm,loc,note,st,updAt:Date.now()};
+
+  // If marking as done, ask what to update
+  if(st==='done'){
+    closeAppt();
+    showApptDoneOptions(k, appt);
+    return;
+  }
+
+  dbu('orders/'+k,{appt});
+  if(orders[k])orders[k].appt=appt;
+  toast(lang==='zh'?'预约已保存 ✓':'Appointment saved ✓');
+  closeAppt();
+  setTimeout(()=>{rord();renderApptList();},300);
+}
+
+// Store pending appt data globally to avoid JSON issues in onclick
+let _pendingApptKey=null, _pendingAppt=null;
+
+function showApptDoneOptions(k, appt){
+  const o=orders[k];if(!o)return;
+  _pendingApptKey=k;
+  _pendingAppt=appt;
+  const isZh=lang==='zh';
+  const existing=document.getElementById('appt-done-modal');
+  if(existing)existing.remove();
+  const finalAmt=Math.max(0,(o.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o.sh||0)-(o.disc||0));
+  const bal=o.balance||Math.max(0,finalAmt-(o.dep||0));
+  const modal=document.createElement('div');
+  modal.id='appt-done-modal';
+  modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9100;display:flex;align-items:center;justify-content:center;padding:1rem;';
+  modal.innerHTML=`
+    <div style="background:var(--surface);border-radius:var(--r);width:100%;max-width:420px;box-shadow:var(--sh-md);">
+      <div style="padding:1rem 1.25rem;border-bottom:1px solid var(--border);">
+        <div style="font-weight:700;font-size:15px;">&#10003; ${isZh?'完成见面':'Meeting Completed'}</div>
+        <div style="font-size:12px;color:var(--t2);margin-top:4px;">${o.c||''} ${o.wa?'&#128241; '+o.wa:''}</div>
+      </div>
+      <div style="padding:1.25rem;">
+        <!-- Amount collected -->
+        <div style="background:var(--s2);border-radius:var(--rs);padding:10px 12px;margin-bottom:12px;">
+          <div style="font-size:11px;color:var(--t2);margin-bottom:6px;font-weight:600;">${isZh?'收款金额':'Amount to Collect'}</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;">
+            <span>${isZh?'最终金额':'Final'}: <b style="font-family:var(--font-mono,monospace)">RM ${finalAmt.toFixed(2)}</b></span>
+            <span style="color:var(--grn)">${isZh?'订金已收':'Deposit Paid'}: <b style="font-family:var(--font-mono,monospace)">RM ${(o.dep||0).toFixed(2)}</b></span>
+            <span style="color:var(--red)">${isZh?'尾款':'Balance'}: <b style="font-family:var(--font-mono,monospace)">RM ${bal.toFixed(2)}</b></span>
+          </div>
+          <div style="margin-top:8px;">
+            <label style="font-size:11px;color:var(--t2);font-weight:600;">${isZh?'实际收到 (RM)':'Actual Amount Received (RM)'}</label>
+            <input type="number" id="adc-actual" value="${bal.toFixed(2)}" step="0.01"
+              style="width:100%;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:8px 12px;font-size:13px;font-family:'JetBrains Mono',monospace;outline:none;border-color:var(--acc);"/>
+            <div style="font-size:10px;color:var(--t3);margin-top:3px;">${isZh?'如客户要求扣款，在此调整':'Adjust if customer requests discount'}</div>
+          </div>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:8px;">${isZh?'同时更新订单？':'Also update order?'}</div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:16px;">
+          <label style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--s2);border-radius:var(--rs);cursor:pointer;border:1px solid var(--border);">
+            <input type="checkbox" id="adc-bal" style="width:16px;height:16px;accent-color:var(--acc);" checked/>
+            <div>
+              <div style="font-size:13px;font-weight:600;">${isZh?'尾款已收':'Balance Received'}</div>
+              <div style="font-size:11px;color:var(--t2);">${isZh?'将尾款状态改为已收':'Mark balance as paid'}</div>
+            </div>
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--s2);border-radius:var(--rs);cursor:pointer;border:1px solid var(--border);">
+            <input type="checkbox" id="adc-ord" style="width:16px;height:16px;accent-color:var(--acc);"/>
+            <div>
+              <div style="font-size:13px;font-weight:600;">${isZh?'订单已完成':'Order Completed'}</div>
+              <div style="font-size:11px;color:var(--t2);">${isZh?'将订单状态改为已完成':'Mark order as done'}</div>
+            </div>
+          </label>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button class="btn" onclick="apptDoneSkip()">${isZh?'只保存预约':'Save Only'}</button>
+          <button class="btn bta" onclick="apptDoneConfirm()">${isZh?'确认完成':'Confirm'}</button>
+        </div>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+}
+
+function apptDoneSkip(){
+  const k=_pendingApptKey, appt=_pendingAppt;
+  if(!k)return;
+  dbu('orders/'+k,{appt});
+  if(orders[k])orders[k].appt=appt;
+  toast(lang==='zh'?'预约已完成 ✓':'Appointment completed ✓');
+  document.getElementById('appt-done-modal')?.remove();
+  _pendingApptKey=null;_pendingAppt=null;
+  setTimeout(()=>{rord();renderApptList();},300);
+}
+
+function apptDoneConfirm(){
+  const k=_pendingApptKey, appt=_pendingAppt;
+  if(!k)return;
+  const updBal=document.getElementById('adc-bal')?.checked;
+  const updOrd=document.getElementById('adc-ord')?.checked;
+  const actualAmt=parseFloat(document.getElementById('adc-actual')?.value)||0;
+  const o=orders[k];
+  const finalAmt=Math.max(0,(o?.prods||[]).reduce((s,p)=>s+p.price*p.qty,0)+(o?.sh||0)-(o?.disc||0));
+  const updates={appt};
+  if(updBal){
+    updates.balSt='paid';
+    // If actual amount different from balance, record as note
+    const expectedBal=o?.balance||Math.max(0,finalAmt-(o?.dep||0));
+    if(Math.abs(actualAmt-expectedBal)>0.01){
+      updates.balance=actualAmt;
+      updates.disc=(o?.disc||0)+(expectedBal-actualAmt);
+    }
+    updates.actualCollected=actualAmt;
+  }
+  if(updOrd)updates.st='done';
+  dbu('orders/'+k,updates);
+  if(orders[k])Object.assign(orders[k],updates);
+  const msgs=[];
+  if(lang==='zh'){
+    msgs.push('预约已完成');
+    if(updBal)msgs.push(`已收 RM${actualAmt.toFixed(2)}`);
+    if(updOrd)msgs.push('订单已完成');
+  }else{
+    msgs.push('Appointment done');
+    if(updBal)msgs.push(`Collected RM${actualAmt.toFixed(2)}`);
+    if(updOrd)msgs.push('Order completed');
+  }
+  toast(msgs.join(' · ')+' ✓');
+  document.getElementById('appt-done-modal')?.remove();
+  _pendingApptKey=null;_pendingAppt=null;
+  setTimeout(()=>{rord();renderApptList();},300);
+}
+
+function clearAppt(){
+  const k=document.getElementById('ap-key').value;if(!k)return;
+  dbu('orders/'+k,{appt:null});
+  if(orders[k])delete orders[k].appt;
+  toast(lang==='zh'?'预约已清除':'Appointment cleared');
+  closeAppt();
+  setTimeout(()=>{rord();renderApptList();},300);
+}
+
+function closeAppt(){
+  document.getElementById('appt-modal').style.display='none';
+}
+
+function filtApptOv(f,btn){
+  apptOvFilter=f;
+  document.querySelectorAll('#appt-panel .fib').forEach(b=>b.classList.remove('on'));
+  if(btn)btn.classList.add('on');
+  renderApptList();
+}
+
+function renderApptList(){
+  const el=document.getElementById('appt-list');if(!el)return;
+  // Get all orders with appointments
+  let appts=Object.entries(orders)
+    .filter(([,o])=>o.appt&&o.appt.dt)
+    .sort((a,b)=>{
+      // Sort: pending first by date, then done/cancel
+      const stA=a[1].appt.st||'pending';
+      const stB=b[1].appt.st||'pending';
+      if(stA==='pending'&&stB!=='pending')return -1;
+      if(stA!=='pending'&&stB==='pending')return 1;
+      const dA=(a[1].appt.dt||'')+(a[1].appt.tm||'');
+      const dB=(b[1].appt.dt||'')+(b[1].appt.tm||'');
+      return dA.localeCompare(dB);
+    });
+
+  // Staff only sees own appointments
+  if(isStaff())appts=appts.filter(([,o])=>o.by===cu.u);
+
+  // Filter by status
+  if(apptOvFilter!=='all')appts=appts.filter(([,o])=>o.appt.st===apptOvFilter);
+
+  if(!appts.length){
+    el.innerHTML=`<div class="empty">${lang==='zh'?'暂无预约记录':'No appointments'}</div>`;
+    return;
+  }
+
+  const stColor={pending:'var(--warn)',done:'var(--grn)',cancel:'var(--t3)'};
+  const stLabel={pending:lang==='zh'?'待见面':'Pending',done:lang==='zh'?'已完成':'Done',cancel:lang==='zh'?'已取消':'Cancelled'};
+  const stIcon={pending:'&#9201;',done:'&#10003;',cancel:'&#10005;'};
+
+  el.innerHTML=appts.map(([k,o])=>{
+    const a=o.appt;
+    const st=a.st||'pending';
+    const today=new Date().toISOString().slice(0,10);
+    const isToday=a.dt===today;
+    const isPast=a.dt<today&&st==='pending';
+    return`<div style="display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--rs);margin-bottom:6px;background:${isPast?'var(--red-dim)':isToday?'rgba(45,106,79,.06)':'var(--s2)'};border:0.5px solid ${isPast?'var(--red)':isToday?'var(--acc)':'var(--border)'};">
+      <div style="width:36px;height:36px;border-radius:50%;background:${stColor[st]};opacity:.15;position:relative;flex-shrink:0;">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:16px;opacity:1;">${stIcon[st]}</div>
+      </div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <b style="font-size:13px;">${o.c||'—'}</b>
+          ${isToday?`<span style="font-size:10px;background:var(--acc);color:#fff;padding:1px 6px;border-radius:8px;font-weight:600;">${lang==='zh'?'今天':'Today'}</span>`:''}
+          ${isPast?`<span style="font-size:10px;background:var(--red);color:#fff;padding:1px 6px;border-radius:8px;font-weight:600;">${lang==='zh'?'已过期':'Overdue'}</span>`:''}
+        </div>
+        <div style="font-size:12px;color:var(--t2);margin-top:2px;">
+          ${a.dt||''}${a.tm?' '+a.tm:''} ${a.loc?'· &#128205; '+a.loc:''}
+        </div>
+        ${o.wa?`<div style="font-size:11px;color:var(--t2);margin-top:2px;">&#128241; ${o.wa}</div>`:''}
+        ${a.note?`<div style="font-size:11px;color:var(--t3);margin-top:2px;">&#128203; ${a.note}</div>`:''}
+        <div style="font-size:11px;color:var(--t2);margin-top:2px;">${lang==='zh'?'产品':'Products'}: ${(o.prods||[]).map(p=>p.name+' x'+p.qty).join(', ')||'—'}</div>
+        ${o.actualCollected!=null?`<div style="font-size:11px;font-weight:600;color:var(--grn);margin-top:2px;">&#10003; ${lang==='zh'?'实收':'Collected'}: RM${(o.actualCollected||0).toFixed(2)}</div>`:''}
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0;">
+        <span style="font-size:10px;font-weight:600;color:${stColor[st]};background:${stColor[st]}22;padding:2px 7px;border-radius:8px;">${stLabel[st]}</span>
+        <button class="btn bts" onclick="openAppt('${k}')" style="font-size:10px;border-color:#7b2d8b;color:#7b2d8b;">编辑</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+
+applyL();initFB();
+</script>
+</body>
+</html>
